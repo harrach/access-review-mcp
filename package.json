@@ -1,0 +1,54 @@
+{
+  "name": "access-review-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that reviews access changes in Salesforce projects before release. Local, read-only, no AI calls.",
+  "license": "MIT",
+  "author": "AFDAL (https://afdal.ba)",
+  "homepage": "https://github.com/harrach/mcp-salesforce-officer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harrach/mcp-salesforce-officer.git"
+  },
+  "bugs": "https://github.com/harrach/mcp-salesforce-officer/issues",
+  "keywords": [
+    "mcp",
+    "salesforce",
+    "security",
+    "permission-sets",
+    "access-review"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "access-review-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "test": "npm run build && vitest run",
+    "example": "npm run build && node examples/run.mjs",
+    "check": "npm run typecheck && npm run lint && npm test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "saxes": "6.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

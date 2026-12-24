@@ -1,0 +1,3 @@
+{
+  "sensitiveFields": ["Donation__c.Donor_Note__c"]
+}

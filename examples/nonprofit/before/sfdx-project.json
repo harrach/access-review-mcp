@@ -1,0 +1,6 @@
+{
+  "packageDirectories": [{ "path": "force-app", "default": true }],
+  "name": "tall-pines-community-kitchen",
+  "namespace": "",
+  "sourceApiVersion": "66.0"
+}

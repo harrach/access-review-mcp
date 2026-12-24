@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RestrictionRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <active>true</active>
+    <description>Volunteers see only the donations that they entered.</description>
+    <enforcementType>Restrict</enforcementType>
+    <masterLabel>Own Donations</masterLabel>
+    <recordFilter>OwnerId = $User.Id</recordFilter>
+    <targetEntity>Donation__c</targetEntity>
+    <userCriteria>$User.Department = 'Kitchen'</userCriteria>
+    <version>1</version>
+</RestrictionRule>
