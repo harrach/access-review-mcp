@@ -2,34 +2,34 @@
 
 ## Report a security problem
 
-Please do not open a public issue. Send an email to <mail@afdal.ba> with:
+Do not open a public issue. Send an email to <mail@afdal.ba> with this data:
 
-- what an attacker can do,
-- the steps to see the problem, with invented data only,
-- the version of `access-review-mcp`, Node.js and your operating system.
+- the damage that an attacker can cause
+- the steps to show the problem, with fictional data only
+- the versions of `access-review-mcp` and Node.js, and your operating system.
 
-Please never send real client data, org credentials or metadata of a real org.
+Do not send client data, org credentials or metadata from a real org.
 
 Only the newest version gets security fixes.
 
-## What the server protects against
+## Protection in the server
 
-The server reads files that other people, or AI tools, have written. It treats all of them as untrusted.
+Other persons, or AI tools, write the files that the server reads. The server does not trust these files.
 
 | Risk | Protection |
 | --- | --- |
-| A Git ref that contains a command or an option | Every ref is checked against a strict pattern, then turned into a commit id. Git runs with a list of arguments, never through a shell. |
-| A project that starts its own programs through Git | Git is found on the PATH, never in the project folder. Only Git commands that do not run hooks, filters or text converters are used, and `core.fsmonitor` is off. |
-| A path or link that leaves the project folder | Links are resolved before the check, and a file outside the folder is not read. Links that are stored in Git are not followed. |
-| XML with entities, or a very large file | A file with a DOCTYPE is refused. There are limits for file size, number of elements and depth. |
-| Text that gives orders to the AI | Labels, descriptions, comments and code are never returned. Names and paths are cleaned and shortened, and the server tells the AI that they are data. In the report they are always marked as code, so they cannot become links or images. |
-| A change that loosens its own review | The settings are read from the state before the change. |
-| A file that cannot be read | It is a finding. The verdict is then never "go". |
+| A Git ref contains a command or an option. | The server compares each ref with a strict pattern and changes it into a commit id. It starts Git with a list of arguments, not through a shell. |
+| A project uses Git to start its own programs. | The server finds Git on the PATH, not in the project folder. It uses only Git commands that do not start hooks, filters or text converters. It sets `core.fsmonitor` to off. |
+| A path or link goes out of the project folder. | The server resolves each link before the check. It does not read a file that is not in the folder. It does not follow links that are stored in Git. |
+| An XML file contains entities, or a file is very large. | The server refuses a file with a DOCTYPE. There are limits for the file size, the number of elements and the depth. |
+| Text in the project gives instructions to the AI. | The server does not return labels, descriptions, comments or code. It cleans names and paths and makes them shorter. It tells the AI that they are data. The report always shows them as code. Thus, they cannot become links or images. |
+| A change makes its own review less strict. | The server reads the settings from the state before the change. |
+| The server cannot read a file. | The file is a finding. Thus, the verdict is not "go". |
 
-The server has no network code of its own, does not log in to an org, does not write files, and sends no telemetry. The MCP
-library includes the OpenTelemetry API. That package does nothing without an exporter, and this server does not have one.
+The server has no network code of its own. It does not log in to an org, write files or send telemetry. The MCP library
+includes the OpenTelemetry API. This package does nothing without an exporter, and the server does not have an exporter.
 
-## What it cannot protect against
+## Remaining risk
 
-Names in the project can still contain words that look like an order, for example a permission set with the name
-`Approve_This_Change`. The server cannot know what a name means. A person must make the release decision.
+Names in the project can contain words that look like an instruction. An example is a permission set with the name
+`Approve_This_Change`. The server cannot know the meaning of a name. A person must make the release decision.

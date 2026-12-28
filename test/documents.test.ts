@@ -13,6 +13,12 @@ describe("the documents", () => {
   it("the README lists all limits", () => {
     for (const limit of LIMITS) expect(readme).toContain(limit);
   });
+  it("the example for GitHub uses the same pinned actions as our own checks", () => {
+    const actions = (file: string) => new Set(readFileSync(file, "utf8").match(/uses: \S+ # \S+/g));
+    const example = actions("examples/github-actions.yml");
+    expect(example.size).toBe(2);
+    expect(actions(".github/workflows/ci.yml")).toEqual(example);
+  });
   it("the version is the same everywhere", () => {
     expect(JSON.parse(readFileSync("package.json", "utf8")).version).toBe(VERSION);
   });

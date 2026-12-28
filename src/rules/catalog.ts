@@ -58,7 +58,7 @@ export const RULES = {
   "GST-01": {
     severity: "critical",
     finds:
-      "A guest user (no login) can create, change or delete records, see all records, use a sensitive field, or has a strong system permission",
+      "A guest user (no login) can create, change or delete records, or see all records. Also: a guest user with access to a sensitive field or with a strong system permission",
     fix: "Remove it from the guest profile. If a public form needs it, let a person with security knowledge confirm it.",
   },
   "GST-02": {
@@ -73,12 +73,12 @@ export const RULES = {
   },
   "MUT-01": {
     severity: "info",
-    finds: "New access that every permission set group with this set mutes",
+    finds: "New access that all permission set groups with this set mute",
     fix: "Nothing to do in the groups. The access is still active if somebody has the permission set directly.",
   },
   "SES-01": {
     severity: "medium",
-    finds: "A permission set or group that no longer needs activation in the session",
+    finds: "A permission set or group that is now active without activation in the session",
     fix: "Set hasActivationRequired to true again, or confirm that the access may always be active.",
   },
   "OWD-01": {
@@ -93,7 +93,7 @@ export const RULES = {
   },
   "OWD-03": {
     severity: "medium",
-    finds: "Default access that is new and public, or that cannot be compared",
+    finds: "Default access that is new and public, or that the server cannot compare",
     fix: "Check the default access of this object by hand.",
   },
   "SHR-01": {
@@ -128,7 +128,8 @@ export const RULES = {
   },
   "CHK-01": {
     severity: "high",
-    finds: "A file that could not be checked: broken, too large, not normal XML, or a symbolic link",
+    finds:
+      "A file that the server cannot check: broken, too large, with XML that is not permitted, or a symbolic link",
     fix: "Repair the file, or review it by hand.",
   },
   "CHK-02": {
