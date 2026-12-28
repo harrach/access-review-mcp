@@ -146,7 +146,7 @@ There are two procedures to get a report for your pull requests. Use one of them
 | | Option 1: Claude | Option 2: CI check |
 | --- | --- | --- |
 | Applies to | Pull requests that you create or review with Claude Code | All pull requests |
-| Always operates | No. Claude usually obeys the instruction, but this is not certain | Yes |
+| Always runs | No. Claude usually obeys the instruction, but this is not certain | Yes |
 | Can block a merge | No | Yes, if you set it |
 | Necessary items | The server in Claude Code, for each person | GitHub Actions, or a different CI system |
 
@@ -181,6 +181,9 @@ You can change this text. For example, remove step 4 if Claude must not ask you.
 
 Copy [github-actions.yml](examples/github-actions.yml) to `.github/workflows/access-review.yml` in your Salesforce
 project. For each pull request, the check writes the report as a comment. After each push, it updates this comment.
+
+For a pull request from a fork or from Dependabot, the check cannot write a comment. The report is then in the summary of
+the workflow run.
 
 By default, a verdict does not cause the check to fail. To block a merge because of the verdict, do these steps:
 
@@ -286,7 +289,7 @@ Each result contains these limits:
 - Retrieved profiles can be incomplete: they contain only entries for the components that were retrieved with them.
 - It checks access only. It does not check the quality of Apex, LWC or Flow.
 
-More data about the limits:
+More details about the limits:
 
 - Some other files also control access, but the server does not read them. If they change, the server lists them in the
   section "Not checked". These files are:
