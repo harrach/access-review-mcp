@@ -98,8 +98,8 @@ To make this report, run `npm run example`.
 You must have [Node.js](https://nodejs.org) 22 or later, and Git.
 
 ```sh
-git clone https://github.com/harrach/mcp-salesforce-officer.git
-cd mcp-salesforce-officer
+git clone https://github.com/harrach/access-review-mcp.git
+cd access-review-mcp
 npm ci
 npm run build
 ```
@@ -111,7 +111,7 @@ In the examples that follow, replace `/path/to` with your folders. On Windows, a
 1. Run this command one time. It adds the server for all your projects.
 
    ```sh
-   claude mcp add --scope user access-review node /path/to/mcp-salesforce-officer/dist/index.js
+   claude mcp add --scope user access-review node /path/to/access-review-mcp/dist/index.js
    ```
 
 2. Open Claude Code in your Salesforce project. The server examines the folder where you open Claude Code.
@@ -127,7 +127,7 @@ Most clients, for example Claude Desktop and Cursor, use this format:
   "mcpServers": {
     "access-review": {
       "command": "node",
-      "args": ["/path/to/mcp-salesforce-officer/dist/index.js", "--project", "/path/to/salesforce-project"]
+      "args": ["/path/to/access-review-mcp/dist/index.js", "--project", "/path/to/salesforce-project"]
     }
   }
 }
@@ -200,7 +200,7 @@ A pull request can also change the workflow file. Carefully examine all changes 
 3. Run this command in your Salesforce project:
 
    ```sh
-   node /path/to/mcp-salesforce-officer/dist/index.js --report --base origin/main --head HEAD --fail-on no-go
+   node /path/to/access-review-mcp/dist/index.js --report --base origin/main --head HEAD --fail-on no-go
    ```
 
 The command writes the report to the standard output.

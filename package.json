@@ -4,12 +4,12 @@
   "description": "MCP server that reviews access changes in Salesforce projects before release. Local, read-only, no AI calls.",
   "license": "MIT",
   "author": "AFDAL (https://afdal.ba)",
-  "homepage": "https://github.com/harrach/mcp-salesforce-officer#readme",
+  "homepage": "https://github.com/harrach/access-review-mcp#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/harrach/mcp-salesforce-officer.git"
+    "url": "git+https://github.com/harrach/access-review-mcp.git"
   },
-  "bugs": "https://github.com/harrach/mcp-salesforce-officer/issues",
+  "bugs": "https://github.com/harrach/access-review-mcp/issues",
   "keywords": [
     "mcp",
     "salesforce",
