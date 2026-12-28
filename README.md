@@ -105,13 +105,14 @@ In the examples below, replace `/path/to` with your own folders. On Windows, use
 
 ### Claude Code
 
-Run this in your Salesforce project:
+Run this once. It adds the server for all your projects:
 
 ```sh
-claude mcp add access-review -- node /path/to/mcp-salesforce-officer/dist/index.js --project /path/to/salesforce-project
+claude mcp add --scope user access-review node /path/to/mcp-salesforce-officer/dist/index.js
 ```
 
-Then ask, for example: _"Use access-review to write a release report for this branch against origin/main."_
+Then open Claude Code in your Salesforce project. The server reviews the folder where you open it. Ask, for example:
+_"Use access-review to write a release report for this branch against origin/main."_
 
 ### Other MCP clients
 
