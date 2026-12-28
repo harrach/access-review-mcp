@@ -4,6 +4,7 @@ export const LIMITS: readonly string[] = [
   "It does not see changes that somebody made directly in the org.",
   "Retrieved profiles can be incomplete: they contain only entries for the components that were retrieved with them.",
   "It checks access only. It does not check the quality of Apex, LWC or Flow.",
+  "The verdict is advice. A person must make the decision.",
 ];
 
 /** Tells the AI that reads the result how to treat names from the project. */
