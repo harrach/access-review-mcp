@@ -87,6 +87,7 @@ of its change is "Give the kitchen team what it needs". This is the complete rep
 > - It does not see changes that somebody made directly in the org.
 > - Retrieved profiles can be incomplete: they contain only entries for the components that were retrieved with them.
 > - It checks access only. It does not check the quality of Apex, LWC or Flow.
+> - The verdict is advice. A person must make the decision.
 
 The change also adds a permission set with View All to the group. The report does not show this access, because the group
 mutes it.
@@ -288,6 +289,7 @@ Each result contains these limits:
 - It does not see changes that somebody made directly in the org.
 - Retrieved profiles can be incomplete: they contain only entries for the components that were retrieved with them.
 - It checks access only. It does not check the quality of Apex, LWC or Flow.
+- The verdict is advice. A person must make the decision.
 
 More details about the limits:
 
@@ -328,4 +330,5 @@ Report security problems by email. Do not use a public issue. Refer to [SECURITY
 
 [MIT](LICENSE). Copyright AFDAL, [afdal.ba](https://afdal.ba).
 
-Salesforce is a trademark of Salesforce, Inc. This project has no connection with Salesforce.
+Salesforce is a trademark of Salesforce, Inc. This project is not affiliated with, sponsored by or endorsed by
+Salesforce, Inc.
