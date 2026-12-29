@@ -99,14 +99,14 @@ To make this report, run `npm run example`.
 You must have [Node.js](https://nodejs.org) 22 or later, and Git.
 
 You do not need to install the server. The command `npx` gets it from npm and starts it. At each start, `npx` connects to
-npm and uses the newest version. To use one fixed version, write for example `access-review-mcp@0.1.1` in place of
+npm and uses the newest version. To use one fixed version, write for example `access-review-mcp@0.1.2` in place of
 `access-review-mcp`.
 
 `npx` also uses the npm settings and packages of the project where it starts. Thus, a project can replace the server with
 its own code. If you do not trust all changes in a project, install the server:
 
 ```sh
-npm install --global access-review-mcp@0.1.1
+npm install --global access-review-mcp@0.1.2
 ```
 
 Then change the examples that follow:
@@ -302,7 +302,7 @@ A pull request can also change the workflow file. Carefully examine all changes 
 2. Install the server. Do not use `npx` here, because a pull request could then replace the server with its own code.
 
    ```sh
-   npm install --global access-review-mcp@0.1.1
+   npm install --global access-review-mcp@0.1.2
    ```
 
 3. Make sure that the CI system gets the full Git history, not only the last commit.
