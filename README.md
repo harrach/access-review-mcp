@@ -8,8 +8,8 @@ It compares two Git states of your project and answers three questions:
 - **How large is the risk?**
 - **Is the change ready for release?**
 
-Use this server when many persons, or AI tools, change permission sets and profiles. A small change in one XML file can
-open all records to all users. It is easy to miss such a change in a usual code review.
+Use this server when many people, or AI tools, change permission sets and profiles. A small change in one XML file can
+open all records to all users. It is easy to miss such a change in a normal code review.
 
 - **Same input, same result.** Fixed rules make the decision. The server does not call an AI model.
 - **Local and read-only.** The server does not log in to an org. It makes no network calls and sends no telemetry. It
@@ -116,8 +116,31 @@ In the examples that follow, replace `/path/to` with your folders. On Windows, a
    ```
 
 2. Open Claude Code in your Salesforce project. The server examines the folder where you open Claude Code.
-3. Give Claude an instruction, for example: _"Use access-review to write a release report for this branch against
+3. Type `/mcp`. The list shows `access-review` as connected.
+4. Give Claude an instruction, for example: _"Use access-review to write a release report for this branch against
    origin/main."_
+
+### Codex
+
+1. Run this command one time. It adds the server for all your projects.
+
+   ```sh
+   codex mcp add access-review node /path/to/access-review-mcp/dist/index.js
+   ```
+
+2. Open Codex in your Salesforce project. The server examines the folder where you open Codex.
+3. Type `/mcp`. The list shows `access-review`.
+4. Give Codex an instruction, for example: _"Use access-review to write a release report for this branch against
+   origin/main."_
+
+The command writes the server to the file `~/.codex/config.toml`. The Codex CLI, the IDE extension and the ChatGPT desktop
+app use this file. If you do not have the CLI, add these lines to the file:
+
+```toml
+[mcp_servers.access-review]
+command = "node"
+args = ["/path/to/access-review-mcp/dist/index.js"]
+```
 
 ### Other MCP clients
 
@@ -137,28 +160,39 @@ Most clients, for example Claude Desktop and Cursor, use this format:
 VS Code uses the file `.vscode/mcp.json`. In this file, write `"servers"` instead of `"mcpServers"`, and add the line
 `"type": "stdio"`.
 
-`--project` is the Salesforce project that the server examines. The project must be in a Git repository. If you do not set
-`--project`, the server uses the current folder. The tools cannot change the project.
+### Project folder
+
+`--project` is the Salesforce project that the server examines. If you do not set `--project`, the server uses the folder
+where the client starts it. You can add `--project` to the arguments in each client.
+
+The project must be in a Git repository. If it is not, the server stops, and the client cannot connect to it.
+The tools cannot change the project.
 
 ## Reports for pull requests
 
-There are two procedures to get a report for your pull requests. Use one of them, or the two together.
+There are two ways to get a report for your pull requests. Use one of them, or both. If you use both, a pull request can
+show the report two times.
 
-| | Option 1: Claude | Option 2: CI check |
+| | Option 1: AI assistant | Option 2: CI check |
 | --- | --- | --- |
-| Applies to | Pull requests that you create or review with Claude Code | All pull requests |
-| Always runs | No. Claude usually obeys the instruction, but this is not certain | Yes |
+| Applies to | Pull requests that you create or review with Claude Code or Codex | All pull requests |
+| Always runs | No. The assistant usually obeys the instruction, but this is not certain | Yes |
 | Can block a merge | No | Yes, if you set it |
-| Necessary items | The server in Claude Code, for each person | GitHub Actions, or a different CI system |
+| What you need | The server in Claude Code or Codex, for each person | GitHub Actions, or a different CI system |
 
-The report contains the names of permission sets, fields and files. All persons who can read the pull request can read the
+The report contains the names of permission sets, fields and files. All people who can read the pull request can read the
 report.
 
-### Option 1: Claude writes the report
+### Option 1: an AI assistant writes the report
 
-1. Add the server to Claude Code. Refer to [Claude Code](#claude-code).
-2. Add the text that follows this list to the file `CLAUDE.md` in your Salesforce project. To use the text in all your
-   projects, add it to `~/.claude/CLAUDE.md` instead.
+1. Add the server to [Claude Code](#claude-code) or to [Codex](#codex).
+2. Add the text that follows this table to the instruction file of your assistant.
+3. Start a new session, so that the assistant reads the file.
+
+| Assistant | File for one project | File for all your projects |
+| --- | --- | --- |
+| Claude Code | `CLAUDE.md` in your Salesforce project | `~/.claude/CLAUDE.md` |
+| Codex | `AGENTS.md` in your Salesforce project | `~/.codex/AGENTS.md` |
 
 ```md
 ## Access review
@@ -174,7 +208,7 @@ When you create or review a pull request in a Salesforce project, do these steps
 6. If you review the pull request, show me the report.
 ```
 
-You can change this text. For example, remove step 4 if Claude must not ask you.
+You can change this text. For example, remove step 4 if the assistant must not ask you.
 
 ### Option 2: a CI check writes the report
 
@@ -186,7 +220,8 @@ project. For each pull request, the check writes the report as a comment. After 
 For a pull request from a fork or from Dependabot, the check cannot write a comment. The report is then in the summary of
 the workflow run.
 
-By default, a verdict does not cause the check to fail. To block a merge because of the verdict, do these steps:
+If the review itself fails, the check fails too. By default, a verdict does not cause the check to fail. To block a merge
+because of the verdict, do these steps:
 
 1. In the file, set `FAIL_ON` to `"no-go"` or `"go with fixes"`. The check then fails for this verdict and for a worse
    verdict.
@@ -218,8 +253,8 @@ If you do not set `--fail-on`, the verdict has no effect on the exit code. To se
 
 | Verdict | Condition |
 | --- | --- |
-| no-go | There is a minimum of one critical finding. |
-| go with fixes | There is a minimum of one high or medium finding, and no critical finding. |
+| no-go | There is at least one critical finding. |
+| go with fixes | There is at least one high or medium finding, and no critical finding. |
 | go | There are only low or info findings, or no findings. |
 
 The verdict is advice. A person must make the decision.
@@ -269,7 +304,7 @@ A field is sensitive if one of these conditions is true:
 
 ### Settings
 
-You can add the file `.access-review.json` to your Salesforce project. All settings are optional:
+You can add the file `.access-review.json` to the folder that the server examines:
 
 ```json
 {
@@ -279,7 +314,16 @@ You can add the file `.access-review.json` to your Salesforce project. All setti
 }
 ```
 
-The review uses the settings from **before** the change. Thus, a change cannot make its own review less strict.
+| Setting | Function |
+| --- | --- |
+| `sensitiveFields` | These fields are always sensitive. |
+| `notSensitiveFields` | These fields are not sensitive, even if their data classification or their name says so. If a field is in both lists, it is sensitive. |
+| `maxFileSizeMb` | The server does not read a larger file, and reports it as a finding. You can use a value from 1 to 50. The default is 10. |
+
+All settings are optional. Write each field as `Object.Field`. A `*` replaces any characters.
+
+The review uses the settings from **before** the change. Thus, a change cannot make its own review less strict. If this
+file is not valid, the review uses the default settings and reports the file as a finding.
 
 ## Limits
 
@@ -299,14 +343,14 @@ More details about the limits:
   - sites, public groups, roles, queues and connected apps
   - sharing settings and security settings
   - deletion manifests (`destructiveChanges.xml`)
-  - some equivalent types.
+  - a few similar types.
 - The server does not examine login hours, IP ranges, record types, tabs, page layouts, or the mode in which a flow
-  operates.
+  runs.
 - If an entry is no longer in a profile file, the org can still have the access. The report tells you this in a note.
 - For Apex, the server reads only the declaration of a class. It does not read the queries, and it ignores test classes. It
   reports an inner class only if the class is `without sharing`.
 - A muting permission set removes only the rights in its list. Salesforce can remove more rights as a result. For example,
-  if a set mutes read access, users also lose edit access. The server continues to count these rights as access.
+  if a set mutes read access, users also lose edit access. The server still counts these rights as access.
 - The server reads permission sets and sharing rules that are in one file or in many files (decomposed). It reads the
   source format and the metadata format.
 
@@ -319,7 +363,7 @@ npm run example  # report of the sample project
 
 `npm run check` also builds the files for npm. Run it before each release.
 
-Each rule has a minimum of two tests. In one test, the rule must find a change. In the other test, the rule must ignore an
+Each rule has at least two tests. In one test, the rule must find a change. In the other test, the rule must ignore an
 almost equal change.
 
 ## Security
