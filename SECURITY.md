@@ -31,5 +31,9 @@ includes the OpenTelemetry API. This package does nothing without an exporter, a
 
 ## Remaining risk
 
+`npx` is a part of npm, not of the server. It reads the file `.npmrc` and the folder `node_modules` of the project where it
+starts. Thus, a project can make `npx` start different code in place of the server. For CI, and for projects that you do
+not trust, install the server with `npm install --global`. Refer to "Setup" in the [README](README.md#setup).
+
 Names in the project can contain words that look like an instruction. An example is a permission set with the name
 `Approve_This_Change`. The server cannot know the meaning of a name. A person must make the release decision.

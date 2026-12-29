@@ -13,7 +13,7 @@ open all records to all users. It is easy to miss such a change in a normal code
 
 - **Same input, same result.** Fixed rules make the decision. The server does not call an AI model.
 - **Local and read-only.** The server does not log in to an org. It makes no network calls and sends no telemetry. It
-  does not change your files.
+  does not change your files. Only `npx`, which starts the server, connects to npm.
 - **Groups and muting.** The server compares the access that users really get, not only the lines in a file.
 
 ## Tools
@@ -98,22 +98,34 @@ To make this report, run `npm run example`.
 
 You must have [Node.js](https://nodejs.org) 22 or later, and Git.
 
+You do not need to install the server. The command `npx` gets it from npm and starts it. At each start, `npx` connects to
+npm and uses the newest version. To use one fixed version, write for example `access-review-mcp@0.1.0` in place of
+`access-review-mcp`.
+
+`npx` also uses the npm settings and packages of the project where it starts. Thus, a project can replace the server with
+its own code. If you do not trust all changes in a project, install the server:
+
 ```sh
-git clone https://github.com/harrach/access-review-mcp.git
-cd access-review-mcp
-npm ci
-npm run build
+npm install --global access-review-mcp@0.1.0
 ```
 
-In the examples that follow, replace `/path/to` with your folders. On Windows, also use `/` in the paths.
+Then change the examples that follow:
+
+- In a command, write `access-review-mcp` in place of `npx -y access-review-mcp`.
+- In a settings file, set `command` to `"access-review-mcp"`, and remove `"-y"` and `"access-review-mcp"` from `args`.
+
+The installed server starts without a connection to npm. To get a new version, run the install command again with the new
+version number.
 
 ### Claude Code
 
 1. Run this command one time. It adds the server for all your projects.
 
    ```sh
-   claude mcp add --scope user access-review node /path/to/access-review-mcp/dist/index.js
+   claude mcp add --scope user access-review "--" npx -y access-review-mcp
    ```
+
+   Keep the quotation marks. Without them, PowerShell removes `--` and the command fails.
 
 2. Open Claude Code in your Salesforce project. The server examines the folder where you open Claude Code.
 3. Type `/mcp`. The list shows `access-review` as connected.
@@ -125,7 +137,7 @@ In the examples that follow, replace `/path/to` with your folders. On Windows, a
 1. Run this command one time. It adds the server for all your projects.
 
    ```sh
-   codex mcp add access-review node /path/to/access-review-mcp/dist/index.js
+   codex mcp add access-review -- npx -y access-review-mcp
    ```
 
 2. Open Codex in your Salesforce project. The server examines the folder where you open Codex.
@@ -138,8 +150,8 @@ app use this file. If you do not have the CLI, add these lines to the file:
 
 ```toml
 [mcp_servers.access-review]
-command = "node"
-args = ["/path/to/access-review-mcp/dist/index.js"]
+command = "npx"
+args = ["-y", "access-review-mcp"]
 ```
 
 ### Other MCP clients
@@ -150,8 +162,8 @@ Most clients, for example Claude Desktop and Cursor, use this format:
 {
   "mcpServers": {
     "access-review": {
-      "command": "node",
-      "args": ["/path/to/access-review-mcp/dist/index.js", "--project", "/path/to/salesforce-project"]
+      "command": "npx",
+      "args": ["-y", "access-review-mcp", "--project", "/path/to/salesforce-project"]
     }
   }
 }
@@ -159,6 +171,8 @@ Most clients, for example Claude Desktop and Cursor, use this format:
 
 VS Code uses the file `.vscode/mcp.json`. In this file, write `"servers"` instead of `"mcpServers"`, and add the line
 `"type": "stdio"`.
+
+Replace `/path/to/salesforce-project` with your folder. On Windows, also use `/` in the path.
 
 ### Project folder
 
@@ -231,12 +245,18 @@ A pull request can also change the workflow file. Carefully examine all changes 
 
 #### Other CI systems
 
-1. Build the server. Refer to [Setup](#setup).
-2. Make sure that the CI system gets the full Git history, not only the last commit.
-3. Run this command in your Salesforce project:
+1. Install Node.js 22 or later, and Git.
+2. Install the server. Do not use `npx` here, because a pull request could then replace the server with its own code.
 
    ```sh
-   node /path/to/access-review-mcp/dist/index.js --report --base origin/main --head HEAD --fail-on no-go
+   npm install --global access-review-mcp@0.1.0
+   ```
+
+3. Make sure that the CI system gets the full Git history, not only the last commit.
+4. Run this command in your Salesforce project:
+
+   ```sh
+   access-review-mcp --report --base origin/main --head HEAD --fail-on no-go
    ```
 
 The command writes the report to the standard output.
@@ -357,6 +377,9 @@ More details about the limits:
 ## Development
 
 ```sh
+git clone https://github.com/harrach/access-review-mcp.git
+cd access-review-mcp
+npm ci
 npm run check    # type check, lint, build and tests
 npm run example  # report of the sample project
 ```
