@@ -98,21 +98,15 @@ To make this report, run `npm run example`.
 
 You must have [Node.js](https://nodejs.org) 22 or later, and Git.
 
-```sh
-git clone https://github.com/harrach/access-review-mcp.git
-cd access-review-mcp
-npm ci
-npm run build
-```
-
-In the examples that follow, replace `/path/to` with your folders. On Windows, also use `/` in the paths.
+You do not need to install the server. The command `npx` gets it from npm and starts it. To use one fixed version,
+write for example `access-review-mcp@0.1.0` in place of `access-review-mcp`.
 
 ### Claude Code
 
 1. Run this command one time. It adds the server for all your projects.
 
    ```sh
-   claude mcp add --scope user access-review node /path/to/access-review-mcp/dist/index.js
+   claude mcp add --scope user access-review -- npx -y access-review-mcp
    ```
 
 2. Open Claude Code in your Salesforce project. The server examines the folder where you open Claude Code.
@@ -125,7 +119,7 @@ In the examples that follow, replace `/path/to` with your folders. On Windows, a
 1. Run this command one time. It adds the server for all your projects.
 
    ```sh
-   codex mcp add access-review node /path/to/access-review-mcp/dist/index.js
+   codex mcp add access-review -- npx -y access-review-mcp
    ```
 
 2. Open Codex in your Salesforce project. The server examines the folder where you open Codex.
@@ -138,8 +132,8 @@ app use this file. If you do not have the CLI, add these lines to the file:
 
 ```toml
 [mcp_servers.access-review]
-command = "node"
-args = ["/path/to/access-review-mcp/dist/index.js"]
+command = "npx"
+args = ["-y", "access-review-mcp"]
 ```
 
 ### Other MCP clients
@@ -150,8 +144,8 @@ Most clients, for example Claude Desktop and Cursor, use this format:
 {
   "mcpServers": {
     "access-review": {
-      "command": "node",
-      "args": ["/path/to/access-review-mcp/dist/index.js", "--project", "/path/to/salesforce-project"]
+      "command": "npx",
+      "args": ["-y", "access-review-mcp", "--project", "/path/to/salesforce-project"]
     }
   }
 }
@@ -159,6 +153,8 @@ Most clients, for example Claude Desktop and Cursor, use this format:
 
 VS Code uses the file `.vscode/mcp.json`. In this file, write `"servers"` instead of `"mcpServers"`, and add the line
 `"type": "stdio"`.
+
+Replace `/path/to/salesforce-project` with your folder. On Windows, also use `/` in the path.
 
 ### Project folder
 
@@ -231,12 +227,12 @@ A pull request can also change the workflow file. Carefully examine all changes 
 
 #### Other CI systems
 
-1. Build the server. Refer to [Setup](#setup).
+1. Install Node.js 22 or later, and Git.
 2. Make sure that the CI system gets the full Git history, not only the last commit.
 3. Run this command in your Salesforce project:
 
    ```sh
-   node /path/to/access-review-mcp/dist/index.js --report --base origin/main --head HEAD --fail-on no-go
+   npx -y access-review-mcp --report --base origin/main --head HEAD --fail-on no-go
    ```
 
 The command writes the report to the standard output.
@@ -357,6 +353,9 @@ More details about the limits:
 ## Development
 
 ```sh
+git clone https://github.com/harrach/access-review-mcp.git
+cd access-review-mcp
+npm ci
 npm run check    # type check, lint, build and tests
 npm run example  # report of the sample project
 ```
