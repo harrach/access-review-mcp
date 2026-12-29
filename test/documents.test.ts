@@ -21,5 +21,8 @@ describe("the documents", () => {
   });
   it("the version is the same everywhere", () => {
     expect(JSON.parse(readFileSync("package.json", "utf8")).version).toBe(VERSION);
+    expect(new Set(readme.match(/access-review-mcp@\d+\.\d+\.\d+/g))).toEqual(
+      new Set([`access-review-mcp@${VERSION}`]),
+    );
   });
 });

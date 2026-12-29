@@ -1,6 +1,6 @@
 {
   "name": "access-review-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server that reviews access changes in Salesforce projects before release. Local, read-only, no AI calls.",
   "license": "MIT",
   "author": "AFDAL (https://afdal.ba)",
