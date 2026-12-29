@@ -113,6 +113,8 @@ Then change the examples that follow:
 
 - In a command, write `access-review-mcp` in place of `npx -y access-review-mcp`.
 - In a settings file, set `command` to `"access-review-mcp"`, and remove `"-y"` and `"access-review-mcp"` from `args`.
+- In the form of Agentforce Vibes, set **Command** to `access-review-mcp`, and remove `-y access-review-mcp` from
+  **Arguments**.
 
 The installed server starts without a connection to npm. To get a new version, run the install command again with the new
 version number.
@@ -153,6 +155,57 @@ app use this file. If you do not have the CLI, add these lines to the file:
 command = "npx"
 args = ["-y", "access-review-mcp"]
 ```
+
+### Agentforce Vibes
+
+These steps are for the Agentforce Vibes extension in VS Code, and for Agentforce Vibes IDE in the browser. The labels are
+from version 4.48.0 of the extension. They can be different in other versions.
+
+In Agentforce Vibes IDE, the server runs in the cloud. Use the path of the folder in the IDE, not a path on your computer.
+To see the path, open a terminal in the project folder of the IDE and run `pwd`.
+
+1. Open your Salesforce project in VS Code or in Agentforce Vibes IDE. The project must be in a Git repository.
+2. In the Agentforce Vibes panel, open the **Toolkit** tab. Then select **MCP Servers**.
+3. Select **Add Server**.
+4. Set **Server Type** to **Local Process**.
+5. Fill in the form with these values. Replace `/path/to/salesforce-project` with the full path of your folder. Do not
+   use `~` in the path. On Windows, also use `/` in the path.
+
+   | Field | Value |
+   | --- | --- |
+   | Name | `access-review` |
+   | Command | `npx` |
+   | Arguments | `-y access-review-mcp --project /path/to/salesforce-project` |
+
+6. Select **Add Server**. The list shows `access-review` as connected, with 3 tools.
+7. Give Agentforce Vibes an instruction, for example: _"Use access-review to write a release report for this branch
+   against origin/main."_
+
+The [Salesforce documentation](https://developer.salesforce.com/docs/platform/agentforcevibes/guide/afv-thirdparty-mcp.html)
+says that Agentforce Vibes IDE does not support third-party MCP servers. A test of this server in the IDE on
+29 December 2026 was successful.
+
+Always set `--project` here. Without it, the server can start in a different folder. If that folder is not in a Git
+repository, the server stops.
+
+Agentforce Vibes writes the server to the file `.mcp.json` in your project folder. Thus, do these steps for each project.
+The new entry contains your path, which can be wrong for other people. Do not commit this entry.
+
+The form splits the arguments at each space. If your path contains a space, do not use the form. Add the server to
+`.mcp.json` in the format for [other MCP clients](#other-mcp-clients). Then select **Trust & run** in the list of servers.
+
+If Agentforce Vibes shows the error `Connection closed`, find the cause:
+
+1. In the terminal of VS Code or the IDE, run this command with your path. If the path contains a space, put the
+   path in quotation marks.
+
+   ```sh
+   npx -y access-review-mcp --project /path/to/salesforce-project
+   ```
+
+2. If the command shows an error, fix the cause. For example, the folder does not exist.
+3. If the command shows `is ready`, press Ctrl+C to stop the server.
+4. In the list of servers, select **Retry**.
 
 ### Other MCP clients
 
