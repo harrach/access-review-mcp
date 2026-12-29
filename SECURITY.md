@@ -2,7 +2,7 @@
 
 ## Report a security problem
 
-Do not open a public issue. Send an email to <mail@afdal.ba> with this data:
+Do not open a public issue. Send an email to <security@afdal.ba> with this data:
 
 - the damage that an attacker can cause
 - the steps to show the problem, with fictional data only
