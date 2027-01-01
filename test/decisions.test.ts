@@ -130,6 +130,17 @@ describe("files that cannot be read", () => {
     expect(verdict).toBe("go with fixes");
   });
 
+  it("reports a broken object file once, although two steps of the review read it", async () => {
+    const { findings } = await reviewFiles(
+      {},
+      {
+        "src/objects/Case.object": "<CustomObject>",
+        [path.permissionSet("A")]: permissionSet(fieldPermission("Case.Color__c", "read")),
+      },
+    );
+    expect(findings.map(({ rule }) => rule)).toEqual(["CHK-01", "FLD-02"]);
+  });
+
   it("shows everything as new when only the old version is broken, and says so", async () => {
     const set = path.permissionSet("A");
     const result = await reviewFiles(

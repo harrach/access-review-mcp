@@ -728,6 +728,11 @@ const CASES: Record<RuleId, { found: FoundCase[]; notFound: Case[] }> = {
         head: apex("public class DonationService {\n  Integer total = 0;\n}\n"),
       },
       { name: "an interface", base: {}, head: apex("public interface DonationService {\n}\n") },
+      {
+        name: "a new inner class without a declaration",
+        base: apex("public with sharing class DonationService {\n}\n"),
+        head: apex("public with sharing class DonationService {\n  class Line {}\n}\n"),
+      },
     ],
   },
   "APX-03": {

@@ -12,10 +12,8 @@ export interface StepResult {
 
 /** Put the results of all steps together. Two steps can have a problem with the same file. */
 export function combineSteps(steps: readonly StepResult[]): Omit<StepResult, "problems"> {
-  const problemByFile = new Map<string, Problem>();
-  for (const problem of steps.flatMap(({ problems }) => problems)) {
-    if (!problemByFile.has(problem.file)) problemByFile.set(problem.file, problem);
-  }
+  const problems = steps.flatMap((step) => step.problems);
+  const problemByFile = new Map(problems.map((problem) => [problem.file, problem]));
   return {
     findings: [...steps.flatMap(({ findings }) => findings), ...[...problemByFile.values()].map(unreadFile)],
     notes: steps.flatMap(({ notes }) => notes),
