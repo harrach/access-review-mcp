@@ -1,7 +1,7 @@
 import type { LoadedAccess } from "../load/access.js";
 import type { Container, ContainerType } from "../metadata/container.js";
 import type { PermissionSetGroup } from "../metadata/group.js";
-import { nameKey } from "../metadata/names.js";
+import { nameKey, withoutNamespace } from "../metadata/names.js";
 import { UserError } from "../source/errors.js";
 import type { ExplainType } from "./explanation.js";
 
@@ -13,13 +13,14 @@ export function findComponent(
   { permissionSets, mutingSets, groups, profiles }: LoadedAccess,
   name: string,
   type: ExplainType | undefined,
+  namespace: string | undefined,
 ): Component {
-  const key = nameKey(name);
+  const key = nameKey(withoutNamespace(name, namespace));
   const group = groups.items.get(key);
   const sameName: Component[] = [
     ...containerWithType("PermissionSet", permissionSets.items.get(key)),
     ...(group ? [{ type: "PermissionSetGroup" as const, group }] : []),
-    ...containerWithType("Profile", profiles.items.get(key)),
+    ...containerWithType("Profile", profiles.items.get(nameKey(name))),
     ...containerWithType("MutingPermissionSet", mutingSets.items.get(key)),
   ];
   const found = sameName.filter((component) => type === undefined || component.type === type);

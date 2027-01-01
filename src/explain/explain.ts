@@ -1,6 +1,7 @@
 import { loadConfig, maxFileBytes } from "../config.js";
 import { type LoadedAccess, loadAccess, problemsIn } from "../load/access.js";
 import { fieldsIn, loadClassifiedFields } from "../load/classified-fields.js";
+import { loadNamespace, withoutNamespaceInGroups } from "../load/namespace.js";
 import { accessFiles } from "../metadata/classify.js";
 import { nameKey } from "../metadata/names.js";
 import { sensitiveFieldTest } from "../rules/sensitive.js";
@@ -28,12 +29,13 @@ export async function explain(
 ): Promise<Explanation> {
   const { config, broken } = await loadConfig(snapshot);
   snapshot.maxFileBytes = maxFileBytes(config);
-  const files = accessFiles(snapshot.entries.keys());
+  const namespace = await loadNamespace(snapshot);
+  const files = accessFiles(snapshot.entries.keys(), namespace);
   // No other component needs the other profiles, so they are not read.
   const neededFiles = files.filter((file) => file.kind !== "profile" || nameKey(file.name) === nameKey(name));
-  const access = await loadAccess(snapshot, neededFiles);
+  const access = withoutNamespaceInGroups(await loadAccess(snapshot, neededFiles), namespace);
 
-  const component = findComponent(access, name, type);
+  const component = findComponent(access, name, type, namespace);
   const { about, grants, files: usedFiles, notes } = describeComponent(component, access);
   const fields = fieldsIn(grants);
   const classified = await loadClassifiedFields(snapshot, files, fields);

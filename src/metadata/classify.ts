@@ -1,4 +1,5 @@
 import { NOT_CHECKED_TYPES } from "../settings/texts/names.js";
+import { withoutNamespace } from "./names.js";
 
 export type FileKind =
   | "permissionSet"
@@ -57,9 +58,21 @@ const DISPLAY_ONLY_FOLDERS = new Set(["applicationvisibilities", "recordtypevisi
 
 const SKIPPED_FOLDERS = new Set(["node_modules", ".git", ".sf", ".sfdx"]);
 
-/** All files of the kinds that we read. */
-export function accessFiles(paths: Iterable<string>): AccessFile[] {
-  return [...paths].flatMap((path) => classify(path) ?? []);
+/** The kinds that a group connects by name. */
+export const PERMISSION_KINDS: readonly FileKind[] = [
+  "permissionSet",
+  "permissionSetPart",
+  "mutingPermissionSet",
+  "permissionSetGroup",
+];
+
+/** All files of the kinds that we read. The namespace is the one of the project itself. */
+export function accessFiles(paths: Iterable<string>, namespace?: string): AccessFile[] {
+  return [...paths]
+    .flatMap((path) => classify(path) ?? [])
+    .map((file) =>
+      PERMISSION_KINDS.includes(file.kind) ? { ...file, name: withoutNamespace(file.name, namespace) } : file,
+    );
 }
 
 export function filesOfKind(files: readonly AccessFile[], ...kinds: readonly FileKind[]): AccessFile[] {

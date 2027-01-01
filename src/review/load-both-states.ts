@@ -1,7 +1,7 @@
 import { type LoadedAccess, loadAccess, problemsIn } from "../load/access.js";
 import { type ClassifiedFields, loadClassifiedFields } from "../load/classified-fields.js";
 import type { Loaded, Problem } from "../load/read-files.js";
-import { type AccessFile, type FileKind, filesOfKind } from "../metadata/classify.js";
+import { type AccessFile, filesOfKind, PERMISSION_KINDS } from "../metadata/classify.js";
 import { nameKey } from "../metadata/names.js";
 import { affectedFiles, type Change } from "./change.js";
 
@@ -9,13 +9,6 @@ import { affectedFiles, type Change } from "./change.js";
  * In most changes, nearly all files are the same in both states, and reading XML is the slowest part
  * of a review. So the old state is read first, and then only what can be different now.
  */
-
-const PERMISSION_KINDS: readonly FileKind[] = [
-  "permissionSet",
-  "permissionSetPart",
-  "mutingPermissionSet",
-  "permissionSetGroup",
-];
 
 /** Load the permission sets, muting, groups and profiles that the review needs. */
 export async function loadAccessOfBothStates(

@@ -101,14 +101,14 @@ To make this report, run `npm run example`.
 You must have [Node.js](https://nodejs.org) 22 or later, and Git.
 
 You do not need to install the server. The command `npx` gets it from npm and starts it. At each start, `npx` connects to
-npm and uses the newest version. To use one fixed version, write for example `access-review-mcp@0.1.2` in place of
+npm and uses the newest version. To use one fixed version, write for example `access-review-mcp@0.1.3` in place of
 `access-review-mcp`.
 
 `npx` also uses the npm settings and packages of the project where it starts. Thus, a project can replace the server with
 its own code. If you do not trust all changes in a project, install the server:
 
 ```sh
-npm install --global access-review-mcp@0.1.2
+npm install --global access-review-mcp@0.1.3
 ```
 
 Then change the examples that follow:
@@ -310,7 +310,7 @@ A pull request can also change the workflow file. Carefully examine all changes 
 2. Install the server. Do not use `npx` here, because a pull request could then replace the server with its own code.
 
    ```sh
-   npm install --global access-review-mcp@0.1.2
+   npm install --global access-review-mcp@0.1.3
    ```
 
 3. Make sure that the CI system gets the full Git history, not only the last commit.
@@ -372,6 +372,22 @@ The verdict is advice. A person must make the decision.
 
 The review shows new access one time, at the location that gives it. If a permission set gets new access, the finding also
 shows the groups that now give this access. The review counts the access that users lose, but this is not a finding.
+
+The system permissions `ViewAllData`, `ModifyAllData` and `ViewAllFieldsGlobal` include rights on objects. For
+`ViewAllData`, Salesforce even requires rights on every object in the same permission set. If a change adds such a
+permission together with rights that it includes, the review makes one finding for the permission. The finding shows the
+number of objects. If a group mutes the permission but not the right on the object, the right has its own finding.
+
+If your org has a namespace, a permission set group contains names such as `Acme__Sales`, but the file has the name
+`Sales`. The server reads the `namespace` in `sfdx-project.json` and treats both names as the same permission set. This is
+also true for the names of groups and muting permission sets. A review uses the namespace from before the change.
+
+If a muting permission set is in two files, the org uses the file that you deploy last. The review does not know the
+order. Thus, it counts only the rights that both files mute.
+
+A group can contain a permission set that is not in the project. If the permission set is new in the group, the review
+makes the finding CHK-02. If it was in the group before, the report shows it in a note. There is one note for all
+groups.
 
 ### Sensitive fields
 
@@ -527,7 +543,8 @@ Two folders are not in the table, because all other folders can use them:
 - `settings` contains the rules and the texts as plain data. It uses no other folder.
 - `text` contains the functions that clean, fill and sort text.
 
-A folder in the table uses only these two folders and the folders that are above it.
+A folder in the table uses only these two folders and the folders that are above it. Some folders also use the files
+`config.ts` and `project.ts`.
 
 The most important files directly in `src` are:
 

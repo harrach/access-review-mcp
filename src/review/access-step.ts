@@ -1,5 +1,6 @@
 import { problemsIn } from "../load/access.js";
 import { fieldsIn } from "../load/classified-fields.js";
+import { withoutNamespaceInGroups } from "../load/namespace.js";
 import type { AccessState } from "../rules/access/comparison.js";
 import { reviewAccess } from "../rules/access/review-access.js";
 import { type SensitiveFieldSettings, sensitiveFieldTest } from "../rules/sensitive.js";
@@ -21,8 +22,8 @@ export async function reviewAccessFiles(
   settings: SensitiveFieldSettings,
 ): Promise<AccessStepResult> {
   const { old, now } = await loadAccessOfBothStates(change);
-  const before = stateOf(old);
-  const after = keepOldAccess(stateOf(now), before);
+  const before = stateOf(withoutNamespaceInGroups(old, change.namespace));
+  const after = keepOldAccess(stateOf(withoutNamespaceInGroups(now, change.namespace)), before);
   const classified = await loadClassifiedFieldsOfBothStates(change, openFields(after));
   const access = reviewAccess(before, after, sensitiveFieldTest(settings, classified.fields));
   return {

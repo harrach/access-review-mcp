@@ -79,6 +79,14 @@ describe("muting", () => {
     ]);
   });
 
+  it.each(["a-first", "other"])("finds a copy in the package %s that mutes less", async (folder) => {
+    const copy = MUTING.replace("force-app", folder);
+    const less = mutingSet(objectPermission("Donation__c", "rceVM"));
+    const { findings } = await reviewFiles(mutedTeam, { ...mutedTeam, [copy]: less });
+    expect(findings).toMatchObject([{ rule: "OBJ-02", access: ["Donation__c: delete"] }]);
+    expect(findings[0]?.reason).toContain("was muted by `Team_Muting` before");
+  });
+
   it("is limited to its own group", async () => {
     const { findings } = await reviewFiles(
       { ...mutedTeam, [FINANCE]: permissionSet(), [path.group("Office")]: group(["Finance"]) },
