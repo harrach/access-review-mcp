@@ -5,10 +5,12 @@ import { finding } from "./finding.js";
 
 const EVERYONE = new Set(["allInternalUsers", "allPartnerUsers", "allCustomerPortalUsers"]);
 
-const LEVEL_RANK: Readonly<Record<string, number>> = { none: 0, read: 1, edit: 2, all: 3 };
+const LEVEL_RANK: ReadonlyMap<string, number> = new Map(
+  Object.entries({ none: 0, read: 1, edit: 2, all: 3 }),
+);
 
 const levelRank = (level: string | undefined): number | undefined =>
-  level === undefined ? 0 : LEVEL_RANK[level.toLowerCase()];
+  level === undefined ? 0 : LEVEL_RANK.get(level.toLowerCase());
 
 const kindOf = (audience: string): string => audience.split(":")[0] ?? audience;
 

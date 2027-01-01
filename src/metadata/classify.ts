@@ -20,14 +20,16 @@ export interface AccessFile {
   folder: string;
 }
 
-const BY_SUFFIX: Readonly<Record<string, FileKind>> = {
-  permissionset: "permissionSet",
-  mutingpermissionset: "mutingPermissionSet",
-  permissionsetgroup: "permissionSetGroup",
-  profile: "profile",
-  sharingrules: "sharingRules",
-  object: "object",
-};
+const BY_SUFFIX: ReadonlyMap<string, FileKind> = new Map(
+  Object.entries({
+    permissionset: "permissionSet",
+    mutingpermissionset: "mutingPermissionSet",
+    permissionsetgroup: "permissionSetGroup",
+    profile: "profile",
+    sharingrules: "sharingRules",
+    object: "object",
+  }),
+);
 
 export const SHARING_RULE_TAGS = [
   "sharingCriteriaRules",
@@ -37,20 +39,22 @@ export const SHARING_RULE_TAGS = [
 ] as const;
 
 /** Files that also decide who sees what, but that this version does not read. */
-const NOT_CHECKED_BY_SUFFIX: Readonly<Record<string, string>> = {
-  sharingset: "Sharing set",
-  useraccesspolicy: "User access policy",
-  network: "Experience Cloud site",
-  site: "Site",
-  group: "Public group",
-  role: "Role",
-  queue: "Queue",
-  delegategroup: "Delegated administration group",
-  connectedapp: "Connected app",
-  accountrelationshipsharerule: "Account relationship share rule",
-  profilepasswordpolicy: "Profile password policy",
-  profilesessionsetting: "Profile session setting",
-};
+const NOT_CHECKED_BY_SUFFIX: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    sharingset: "Sharing set",
+    useraccesspolicy: "User access policy",
+    network: "Experience Cloud site",
+    site: "Site",
+    group: "Public group",
+    role: "Role",
+    queue: "Queue",
+    delegategroup: "Delegated administration group",
+    connectedapp: "Connected app",
+    accountrelationshipsharerule: "Account relationship share rule",
+    profilepasswordpolicy: "Profile password policy",
+    profilesessionsetting: "Profile session setting",
+  }),
+);
 
 /** Folders of a split permission set that say what a user sees in the menu, not what a user may open. */
 const DISPLAY_ONLY_FOLDERS = new Set(["applicationvisibilities", "recordtypevisibilities", "tabsettings"]);
@@ -90,7 +94,7 @@ export function classify(path: string): AccessFile | undefined {
   const suffix = stem.slice(dot + 1).toLowerCase();
   const name = stem.slice(0, dot);
 
-  const kind = BY_SUFFIX[suffix];
+  const kind = BY_SUFFIX.get(suffix);
   if (kind) return make(kind, name);
 
   if (!isMeta) return undefined;
@@ -127,5 +131,5 @@ export function notCheckedType(path: string): string | undefined {
   }
   if (stem === "sharing.settings") return "Sharing settings";
   if (stem === "security.settings") return "Security settings";
-  return NOT_CHECKED_BY_SUFFIX[suffix];
+  return NOT_CHECKED_BY_SUFFIX.get(suffix);
 }

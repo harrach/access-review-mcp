@@ -28,18 +28,23 @@ interface NamedAccess {
 }
 
 /** Elements that switch one named thing on: <enabled> plus a name. */
-const NAMED_ACCESS: Readonly<Record<string, NamedAccess>> = {
-  userPermissions: { kind: "system", nameTag: "name" },
-  classAccesses: { kind: "apexClass", nameTag: "apexClass" },
-  pageAccesses: { kind: "page", nameTag: "apexPage" },
-  flowAccesses: { kind: "flow", nameTag: "flow" },
-  customPermissions: { kind: "customPermission", nameTag: "name" },
-  externalCredentialPrincipalAccesses: { kind: "externalCredential", nameTag: "externalCredentialPrincipal" },
-  externalDataSourceAccesses: { kind: "externalDataSource", nameTag: "externalDataSource" },
-  agentAccesses: { kind: "agent", nameTag: "agentName" },
-  customSettingAccesses: { kind: "customSetting", nameTag: "name" },
-  customMetadataTypeAccesses: { kind: "customMetadataType", nameTag: "name" },
-};
+const NAMED_ACCESS: ReadonlyMap<string, NamedAccess> = new Map(
+  Object.entries({
+    userPermissions: { kind: "system", nameTag: "name" },
+    classAccesses: { kind: "apexClass", nameTag: "apexClass" },
+    pageAccesses: { kind: "page", nameTag: "apexPage" },
+    flowAccesses: { kind: "flow", nameTag: "flow" },
+    customPermissions: { kind: "customPermission", nameTag: "name" },
+    externalCredentialPrincipalAccesses: {
+      kind: "externalCredential",
+      nameTag: "externalCredentialPrincipal",
+    },
+    externalDataSourceAccesses: { kind: "externalDataSource", nameTag: "externalDataSource" },
+    agentAccesses: { kind: "agent", nameTag: "agentName" },
+    customSettingAccesses: { kind: "customSetting", nameTag: "name" },
+    customMetadataTypeAccesses: { kind: "customMetadataType", nameTag: "name" },
+  }),
+);
 
 const OBJECT_FLAGS: ReadonlyArray<readonly [tag: string, right: ObjectRight]> = [
   ["allowRead", "read"],
@@ -59,7 +64,7 @@ const FIELD_TAGS = new Set(["fieldPermissions", "fieldLevelSecurities"]);
 /** Child elements that a split permission set can store in a folder or file of its own. */
 export function isContainerPart(folder: string): boolean {
   return (
-    folder in NAMED_ACCESS ||
+    NAMED_ACCESS.has(folder) ||
     folder === "objectPermissions" ||
     FIELD_TAGS.has(folder) ||
     folder === "dataspaceScopes"
@@ -96,7 +101,7 @@ class Reader {
   }
 
   entry(tag: string, node: XmlNode): void {
-    const named = NAMED_ACCESS[tag];
+    const named = NAMED_ACCESS.get(tag);
     if (named) {
       const flag = requiredFlag(node, "enabled");
       this.set(named.kind, required(node, named.nameTag), "on", flag.value, node.line);

@@ -4,15 +4,17 @@ import type { Finding } from "./catalog.js";
 import { finding } from "./finding.js";
 
 /** Default access levels from closed to open. Other values, such as ControlledByParent, have no fixed place. */
-const RANK: Readonly<Record<string, number>> = {
-  private: 0,
-  read: 1,
-  readwrite: 2,
-  readwritetransfer: 3,
-  fullaccess: 4,
-};
+const RANK: ReadonlyMap<string, number> = new Map(
+  Object.entries({
+    private: 0,
+    read: 1,
+    readwrite: 2,
+    readwritetransfer: 3,
+    fullaccess: 4,
+  }),
+);
 
-const rankOf = (value: string): number | undefined => RANK[value.toLowerCase()];
+const rankOf = (value: string): number | undefined => RANK.get(value.toLowerCase());
 
 /** With the same object in two packages, the most open value counts. A value we cannot rank counts first. */
 function widest(values: readonly SharingDefault[]): SharingDefault | undefined {
