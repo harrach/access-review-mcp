@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { covers, type Grant, type GrantKind, grantKey } from "../src/access/grants.js";
+import { covers } from "../src/access/covers.js";
 import { readApex } from "../src/metadata/apex.js";
 import { classify, notCheckedType } from "../src/metadata/classify.js";
+import { type Grant, type GrantKind, grantKey } from "../src/metadata/grant.js";
 import { compareDefault } from "../src/rules/owd.js";
 import { reviewFiles } from "./helpers/review.js";
 import {

@@ -1,4 +1,6 @@
-import { booleanOf, childrenNamed, FileProblem, type XmlNode } from "../source/xml.js";
+import { FileProblem } from "../source/errors.js";
+import { booleanOf, childrenNamed, type XmlNode } from "../source/xml.js";
+import { nameKey } from "./names.js";
 
 export interface Reference {
   name: string;
@@ -36,4 +38,15 @@ export function readGroup(name: string, file: string, root: XmlNode): Permission
     group.sessionBased = booleanOf(session);
   }
   return group;
+}
+
+/** The same group in two packages: assume the wider access of the two. */
+export function widerGroup(group: PermissionSetGroup, other: PermissionSetGroup): PermissionSetGroup {
+  const mutedByOther = new Set(other.mutingSets.map(({ name }) => nameKey(name)));
+  return {
+    ...group,
+    permissionSets: [...group.permissionSets, ...other.permissionSets],
+    mutingSets: group.mutingSets.filter(({ name }) => mutedByOther.has(nameKey(name))),
+    sessionBased: group.sessionBased && other.sessionBased,
+  };
 }

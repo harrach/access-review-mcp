@@ -1,0 +1,147 @@
+import type { GroupAccess } from "../../access/group-access.js";
+import { type Container, isForGuests } from "../../metadata/container.js";
+import type { Grant, GrantMap } from "../../metadata/grant.js";
+import type { PermissionSetGroup, Reference } from "../../metadata/group.js";
+import { nameKey } from "../../metadata/names.js";
+import { quoteName } from "../../text/sanitize.js";
+import { type Finding, finding } from "../finding.js";
+import {
+  type AccessChanges,
+  type AccessComparison,
+  type EffectiveState,
+  NO_GRANTS,
+  noChanges,
+  notCovered,
+} from "./comparison.js";
+import { type Cause, grantFindings, type NewGrant } from "./grant-findings.js";
+import type { GainedBySet } from "./permission-sets.js";
+import { ruleForGrant } from "./rule-for-grant.js";
+import { sessionFindings } from "./session.js";
+
+/** A permission set in a group that gives a certain right. */
+interface SetInGroup {
+  reference: Reference;
+  set: Container;
+}
+
+/** Find access that people get because a group changed, and not because a permission set changed. */
+export function reviewGroups(comparison: AccessComparison, gainedBySet: GainedBySet): AccessChanges {
+  const { before, after, isSensitive } = comparison;
+  const changes = noChanges();
+  for (const [key, now] of after.groupAccess) {
+    const { group } = now;
+    const old = before.groupAccess.get(key);
+    const newGrants = newGrantsOfGroup(comparison, old, now, gainedBySet);
+    changes.removed += countLostByGroup(old, now.grants, after);
+    changes.findings.push(
+      ...sessionFindings("PermissionSetGroup", old?.group, group, now.grants.size > 0),
+      ...newUnknownSets(old, now),
+      ...grantFindings({ type: "PermissionSetGroup", name: group.name }, newGrants, isSensitive),
+    );
+    changes.notes.push(...now.missingMutingSets.map((reference) => missingMutingNote(group, reference)));
+  }
+  for (const [key, old] of before.groupAccess) {
+    if (!after.groupAccess.has(key)) changes.removed += countLostByGroup(old, NO_GRANTS, after);
+  }
+  return changes;
+}
+
+function newGrantsOfGroup(
+  { before, after, isSensitive }: AccessComparison,
+  old: GroupAccess | undefined,
+  now: GroupAccess,
+  gainedBySet: GainedBySet,
+): NewGrant[] {
+  const newGrants: NewGrant[] = [];
+  for (const grant of notCovered(now.grants, old?.grants ?? NO_GRANTS).values()) {
+    const givers = setsThatGive(grant, now.group, after);
+    // Already reported on the permission set itself, with this group in "alsoThrough".
+    const isReported = givers.some(({ reference }) =>
+      gainedBySet.get(nameKey(reference.name))?.has(grant.key),
+    );
+    if (isReported) continue;
+    const forGuests = givers.some(({ set }) => isForGuests(set));
+    newGrants.push({
+      grant,
+      rule: ruleForGrant(grant, forGuests, isSensitive),
+      cause: unmutedCause(grant, old, now, before, after) ?? joinedCause(grant, givers[0], old, now),
+    });
+  }
+  return newGrants;
+}
+
+function setsThatGive(grant: Grant, group: PermissionSetGroup, state: EffectiveState): SetInGroup[] {
+  return group.permissionSets.flatMap((reference) => {
+    const set = state.permissionSets.get(nameKey(reference.name));
+    return set?.grants.has(grant.key) ? [{ reference, set }] : [];
+  });
+}
+
+/** Rights that only the group lost. When a permission set lost them, they are already counted there. */
+function countLostByGroup(old: GroupAccess | undefined, now: GrantMap, after: EffectiveState): number {
+  if (!old) return 0;
+  const lost = [...notCovered(old.grants, now).values()];
+  return lost.filter(({ from, key }) => after.permissionSets.get(nameKey(from))?.grants.has(key)).length;
+}
+
+/** The access was in the group before, but a muting permission set took it away. */
+function unmutedCause(
+  grant: Grant,
+  old: GroupAccess | undefined,
+  now: GroupAccess,
+  before: EffectiveState,
+  after: EffectiveState,
+): Cause | undefined {
+  const mutedBy = old?.muted.get(grant.key)?.mutedBy;
+  if (mutedBy === undefined) return undefined;
+  const mutingKey = nameKey(mutedBy);
+  const isStillUsed = now.group.mutingSets.some(({ name }) => nameKey(name) === mutingKey);
+  const mutingSet = after.mutingSets.get(mutingKey) ?? before.mutingSets.get(mutingKey);
+  // Either the muting permission set changed, or the group does not use it any more.
+  const file = isStillUsed && mutingSet ? mutingSet.file : now.group.file;
+  return {
+    key: `unmuted ${mutedBy}`,
+    text: `The access was muted by ${quoteName(mutedBy)} before. Now it is active again.`,
+    fix: "Mute this access again, or confirm that everybody in the group needs it.",
+    place: { file, line: null },
+  };
+}
+
+/** A permission set that gives the access is new in the group, or the group itself is new. */
+function joinedCause(
+  grant: Grant,
+  giver: SetInGroup | undefined,
+  old: GroupAccess | undefined,
+  now: GroupAccess,
+): Cause {
+  const name = giver?.reference.name ?? grant.file;
+  return {
+    key: `joined ${name}`,
+    text: old
+      ? `Permission set ${quoteName(name)} joined this group.`
+      : `The group is new and includes permission set ${quoteName(name)}.`,
+    fix: "Take the permission set out of the group, or mute this access in the group, if not everybody in the group needs it.",
+    place: { file: now.group.file, line: giver?.reference.line ?? null },
+  };
+}
+
+function newUnknownSets(old: GroupAccess | undefined, now: GroupAccess): Finding[] {
+  const known = new Set(old?.group.permissionSets.map(({ name }) => nameKey(name)));
+  return now.missingSets
+    .filter(({ name }) => !known.has(nameKey(name)))
+    .map(({ name, line }) =>
+      finding({
+        rule: "CHK-02",
+        file: now.group.file,
+        line,
+        type: "PermissionSetGroup",
+        name: now.group.name,
+        access: [`everything in ${name}`],
+        reason: "The permission set is not in the project files, so its access is unknown.",
+      }),
+    );
+}
+
+function missingMutingNote(group: PermissionSetGroup, mutingSet: Reference): string {
+  return `Group ${quoteName(group.name)} uses muting permission set ${quoteName(mutingSet.name)}, which is not in the project. Its effect is not included.`;
+}

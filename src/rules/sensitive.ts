@@ -1,4 +1,10 @@
-import type { Config } from "../config.js";
+import { nameKey } from "../metadata/names.js";
+
+/** What the project itself says about its fields, with * for any characters. */
+export interface SensitiveFieldSettings {
+  sensitiveFields: readonly string[];
+  notSensitiveFields: readonly string[];
+}
 
 /**
  * Words that make a field name sensitive. They are compared with whole words of the name, so
@@ -66,13 +72,16 @@ function matcher(patterns: readonly string[]): (field: string) => boolean {
 export type WhySensitive = (field: string) => string | undefined;
 
 /** Decide which fields are sensitive: the project's list, the field's own classification, the built-in words. */
-export function sensitiveFieldTest(config: Config, classified: ReadonlySet<string>): WhySensitive {
-  const listed = matcher(config.sensitiveFields);
-  const excluded = matcher(config.notSensitiveFields);
+export function sensitiveFieldTest(
+  settings: SensitiveFieldSettings,
+  classified: ReadonlySet<string>,
+): WhySensitive {
+  const listed = matcher(settings.sensitiveFields);
+  const excluded = matcher(settings.notSensitiveFields);
   return (field) => {
     if (listed(field)) return "your settings list it";
     if (excluded(field)) return undefined;
-    if (classified.has(field.toLowerCase())) return "its own data classification says so";
+    if (classified.has(nameKey(field))) return "its own data classification says so";
     const words = wordsOf(field);
     return SENSITIVE_WORDS.some((entry) => words.includes(` ${entry} `)) ? "its name suggests it" : undefined;
   };

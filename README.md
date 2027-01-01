@@ -442,6 +442,36 @@ npm run example  # report of the sample project
 Each rule has at least two tests. In one test, the rule must find a change. In the other test, the rule must ignore an
 almost equal change.
 
+### Code structure
+
+The code in `src` has one folder for each task. The review goes through the folders in this order:
+
+| Folder | Task |
+| --- | --- |
+| `source` | Reads files from Git and from disk, safely. It does not know the types of Salesforce metadata. |
+| `metadata` | Knows the Salesforce files. It finds the type of a file from its path, and reads the content. |
+| `load` | Reads all files of one type and puts each component together. It keeps a list of the files that it cannot read. |
+| `access` | Calculates access: which right includes another right, and what a group gives after muting. |
+| `rules` | Compares two states and makes the findings. `catalog.ts` contains the severity and the fix of each rule. |
+| `review`, `explain` | Do the work of the tools with the folders above. |
+| `report` | Writes the Markdown report. |
+| `tools` | Describes the MCP tools: name, input and output. |
+
+The folder `text` contains the functions that clean and sort text. `index.ts` starts the command line or the server.
+`project.ts` opens the project folder and its Git states. `config.ts` reads the settings.
+
+A folder uses only folders that are above it in the table, and `text`. No folder uses a folder that is below it.
+
+To extend the code, start at these locations:
+
+- **A rule:** add it to `rules/catalog.ts` and to the table in [Rules](#rules). Then make the finding in the file in `rules`
+  that compares this type of access.
+- **A type of file:** add it to `metadata/classify.ts`. Then add a reader in `metadata`, a loader in `load` and a
+  comparison in `rules`. Connect them in `review/component-steps.ts`.
+- **A type of entry in a permission set or profile:** add it to `metadata/access-entries.ts`. If it is a new kind
+  of right, also add the kind to `metadata/grant.ts` and its label to `access/describe-grants.ts`.
+- **A tool:** add a file to `tools` and register the tool in `server.ts`.
+
 ## Security
 
 Report security problems by email. Do not use a public issue. Refer to [SECURITY.md](SECURITY.md).

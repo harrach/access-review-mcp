@@ -1,8 +1,25 @@
-import { cleanAccess, cleanName, cleanPath } from "../report/sanitize.js";
-import { type Finding, RULES, type RuleId } from "./catalog.js";
+import { compareText } from "../text/compare.js";
+import { cleanAccess, cleanName, cleanPath } from "../text/sanitize.js";
+import { RULES, type RuleId, SEVERITIES, type Severity } from "./catalog.js";
 
 const MAX_ACCESS_ENTRIES = 20;
 const MAX_GROUPS = 20;
+
+export interface Finding {
+  rule: RuleId;
+  severity: Severity;
+  file: string;
+  line: number | null;
+  grantedBy: { type: string; name: string };
+  /** The new access, for example "Donation__c: view all, modify all". */
+  access: string[];
+  /** How many entries `access` had before it was shortened. */
+  accessCount: number;
+  /** Groups whose members get the same access. */
+  alsoThrough: string[];
+  reason: string;
+  fix: string;
+}
 
 export interface FindingInput {
   rule: RuleId;
@@ -33,4 +50,17 @@ export function finding(input: FindingInput): Finding {
     reason: input.reason,
     fix: input.fix ?? fix,
   };
+}
+
+/** One fixed order, most severe first, so that the same input always gives the same result. */
+export function compareFindings(a: Finding, b: Finding): number {
+  return (
+    SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) ||
+    compareText(a.rule, b.rule) ||
+    compareText(a.file, b.file) ||
+    (a.line ?? 0) - (b.line ?? 0) ||
+    compareText(a.grantedBy.name, b.grantedBy.name) ||
+    compareText(a.access.join("|"), b.access.join("|")) ||
+    compareText(a.reason, b.reason)
+  );
 }

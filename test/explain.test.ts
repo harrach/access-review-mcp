@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { explain } from "../src/explain.js";
+import { explain } from "../src/explain/explain.js";
 import { MemorySnapshot } from "./helpers/memory.js";
 import {
   classAccess,

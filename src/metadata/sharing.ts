@@ -1,4 +1,5 @@
-import { booleanOf, childNamed, childrenNamed, childText, FileProblem, type XmlNode } from "../source/xml.js";
+import { FileProblem } from "../source/errors.js";
+import { booleanOf, childNamed, childrenNamed, childText, type XmlNode } from "../source/xml.js";
 import { SHARING_RULE_TAGS } from "./classify.js";
 
 export type SharingRuleType = (typeof SHARING_RULE_TAGS)[number];

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Project } from "../src/project.js";
-import { review } from "../src/review.js";
+import { review } from "../src/review/review.js";
 import { TestRepo } from "./helpers/repo.js";
 import { path, permissionSet, userPermission } from "./helpers/salesforce.js";
 

@@ -1,74 +1,45 @@
 #!/usr/bin/env node
-import { parseArgs } from "node:util";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { errorText, HELP, type ReportCommand, readCommand } from "./command-line.js";
 import { Project } from "./project.js";
 import { releaseReport } from "./report/markdown.js";
-import { review } from "./review.js";
+import { review } from "./review/review.js";
+import { isSameOrWorse } from "./rules/verdict.js";
 import { createServer } from "./server.js";
-import { UserError } from "./source/errors.js";
 import { VERSION } from "./version.js";
 
-const HELP = `access-review-mcp ${VERSION}
-Examines access changes in a Salesforce project.
+const EXIT_FAILED = 1;
+const EXIT_VERDICT = 2;
 
-Usage:
-  access-review-mcp [--project <folder>]
-      Start the MCP server. An MCP client does this. It uses stdin and stdout to communicate with the server.
-  access-review-mcp --report [--base <ref>] [--head <ref>] [--exact-base] [--fail-on <verdict>] [--project <folder>]
-      Write the release report to stdout, then stop. Use this command in CI.
-
-  --project <folder>   Salesforce project to examine. It must be in a Git repository. Default: the current folder.
-  --base <ref>         Branch, tag or commit to compare with. Default: HEAD.
-  --head <ref>         Branch, tag or commit to examine. Default: the files on disk.
-  --exact-base         Compare with the base itself, not with the commit where the branch started.
-  --fail-on <verdict>  Exit with code 2 for this verdict or a worse verdict. Use "no-go" or "go with fixes".
-  --version            Show the version.
-  --help               Show this help.
-
-Exit codes of --report:
-  0  The command wrote the report.
-  1  The review failed. There is no report.
-  2  The command wrote the report. The verdict is equal to the --fail-on value, or worse.`;
-
-const FAIL_ON: Readonly<Record<string, readonly string[]>> = {
-  "no-go": ["no-go"],
-  "go with fixes": ["no-go", "go with fixes"],
-};
-
+/** Only the report goes to stdout. All other text for people goes to stderr. */
 async function main(): Promise<void> {
-  const { values } = parseArgs({
-    options: {
-      project: { type: "string" },
-      report: { type: "boolean" },
-      base: { type: "string" },
-      head: { type: "string" },
-      "exact-base": { type: "boolean" },
-      "fail-on": { type: "string" },
-      version: { type: "boolean" },
-      help: { type: "boolean" },
-    },
-  });
-  if (values.help) return console.error(HELP);
-  if (values.version) return console.error(VERSION);
-
-  const { base, head, "exact-base": exactBase, "fail-on": failOn } = values;
-  if (!values.report && [base, head, exactBase, failOn].some((value) => value !== undefined)) {
-    throw new UserError("--base, --head, --exact-base and --fail-on need --report.");
+  const command = readCommand(process.argv.slice(2));
+  switch (command.name) {
+    case "help":
+      return console.error(HELP);
+    case "version":
+      return console.error(VERSION);
+    case "report":
+      return writeReport(command);
+    case "serve":
+      return serve(await openProject(command.project));
   }
-  if (failOn !== undefined && !Object.hasOwn(FAIL_ON, failOn)) {
-    throw new UserError('--fail-on must be "no-go" or "go with fixes".');
-  }
+}
 
-  const project = await Project.open(values.project ?? process.cwd());
-  if (values.report) {
-    const comparison = await project.compare(base, head, exactBase);
-    const result = await review(comparison.before, comparison.after);
-    process.stdout.write(`${releaseReport(comparison, result)}\n`);
-    if (failOn !== undefined && FAIL_ON[failOn]?.includes(result.verdict)) process.exitCode = 2;
-    return;
-  }
+function openProject(folder = process.cwd()): Promise<Project> {
+  return Project.open(folder);
+}
 
-  // From here on, stdout belongs to the protocol, so everything for people goes to stderr.
+async function writeReport({ project: folder, base, head, exactBase, failOn }: ReportCommand): Promise<void> {
+  const project = await openProject(folder);
+  const { before, after, compared } = await project.compare(base, head, exactBase);
+  const result = await review(before, after);
+  process.stdout.write(`${releaseReport(compared, result)}\n`);
+  if (failOn !== undefined && isSameOrWorse(result.verdict, failOn)) process.exitCode = EXIT_VERDICT;
+}
+
+/** From here on, stdout belongs to the protocol. */
+function serve(project: Project): void {
   const handle = serveStdio(() => createServer(project));
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.on(signal, () => void handle.close().finally(() => process.exit(0)));
@@ -77,7 +48,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  const isUsage = (error as NodeJS.ErrnoException | undefined)?.code?.startsWith("ERR_PARSE_ARGS");
-  console.error(error instanceof UserError || isUsage ? (error as Error).message : error);
-  process.exitCode = 1;
+  console.error(errorText(error) ?? error);
+  process.exitCode = EXIT_FAILED;
 });

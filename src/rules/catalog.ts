@@ -1,3 +1,4 @@
+/** From most to least severe. */
 export const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
 
 export type Severity = (typeof SEVERITIES)[number];
@@ -142,19 +143,3 @@ export const RULES = {
 export type RuleId = keyof typeof RULES;
 
 export const RULE_IDS = Object.keys(RULES) as RuleId[];
-
-export interface Finding {
-  rule: RuleId;
-  severity: Severity;
-  file: string;
-  line: number | null;
-  grantedBy: { type: string; name: string };
-  /** The new access, for example "Donation__c: view all, modify all". */
-  access: string[];
-  /** How many entries `access` had before it was shortened. */
-  accessCount: number;
-  /** Groups whose members get the same access. */
-  alsoThrough: string[];
-  reason: string;
-  fix: string;
-}

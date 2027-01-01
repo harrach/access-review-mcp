@@ -1,4 +1,4 @@
-import { review } from "../../src/review.js";
+import { review } from "../../src/review/review.js";
 import { type Files, MemorySnapshot } from "./memory.js";
 
 export function reviewFiles(base: Files, head: Files) {

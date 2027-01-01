@@ -1,10 +1,13 @@
+import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import { EXPLAIN_TYPES, type Explanation } from "../explain.js";
-import type { State } from "../project.js";
-import { DATA_NOTICE, LIMITS } from "../report/limits.js";
-import { stateSchema } from "./shared.js";
+import { explain } from "../explain/explain.js";
+import { EXPLAIN_TYPES } from "../explain/explanation.js";
+import type { Project } from "../project.js";
+import { STRENGTHS } from "../rules/permissions.js";
+import { answer, READ_ONLY } from "./answer.js";
+import { ADVICE, adviceSchema, refSchema, stateSchema } from "./schemas.js";
 
-export const explainInput = z.object({
+const inputSchema = z.object({
   name: z
     .string()
     .min(1)
@@ -21,15 +24,10 @@ export const explainInput = z.object({
     .describe(
       "API name of one object, for example Contact. Then the answer lists every field of this object.",
     ),
-  ref: z
-    .string()
-    .min(1)
-    .max(200)
-    .optional()
-    .describe("Git branch, tag or commit. Default: the files on disk."),
+  ref: refSchema.optional().describe("Git branch, tag or commit. Default: the files on disk."),
 });
 
-export const explainOutput = z.object({
+const outputSchema = z.object({
   state: stateSchema,
   type: z.enum(EXPLAIN_TYPES),
   name: z.string(),
@@ -40,7 +38,7 @@ export const explainOutput = z.object({
   systemPermissions: z.array(
     z.object({
       name: z.string(),
-      strength: z.enum(["critical", "high", "normal"]),
+      strength: z.enum(STRENGTHS),
       meaning: z.string().nullable(),
       from: z.array(z.string()),
     }),
@@ -68,12 +66,27 @@ export const explainOutput = z.object({
     .describe("For groups: access that muting takes away. It is not part of the other lists."),
   notShown: z.number().describe("Entries that were left out because the list is too long."),
   notes: z.array(z.string()),
-  limits: z.array(z.string()),
-  notice: z.string(),
+  ...adviceSchema,
 });
 
-export type ExplainOutput = z.output<typeof explainOutput>;
+type Output = z.output<typeof outputSchema>;
 
-export function explainResult(state: State, explanation: Explanation): ExplainOutput {
-  return { state, ...explanation, limits: [...LIMITS], notice: DATA_NOTICE };
+export function registerExplainTool(server: McpServer, project: Project): void {
+  server.registerTool(
+    "explain_access",
+    {
+      title: "Explain access",
+      description:
+        "Say what one permission set, permission set group, muting permission set or profile gives, from the project files: system permissions, objects, fields, code and more. For a group, muted access is taken out and listed separately. Read-only and local.",
+      inputSchema,
+      outputSchema,
+      annotations: READ_ONLY,
+    },
+    ({ ref, ...request }) =>
+      answer(async () => {
+        const { snapshot, state } = await project.at(ref);
+        const output: Output = { state, ...(await explain(snapshot, request)), ...ADVICE };
+        return { output };
+      }),
+  );
 }

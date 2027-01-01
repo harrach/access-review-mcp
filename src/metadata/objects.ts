@@ -15,7 +15,12 @@ export interface ObjectAccess {
   broken: boolean;
 }
 
-export function readObjectAccess(object: ObjectAccess, file: string, root: XmlNode): void {
+export function emptyObjectAccess(name: string, file: string): ObjectAccess {
+  return { name, file, internal: [], external: [], broken: false };
+}
+
+/** Add the default access of one file. An object can have files in more than one package. */
+export function addObjectFile(object: ObjectAccess, file: string, root: XmlNode): void {
   for (const [tag, list] of [
     ["sharingModel", object.internal],
     ["externalSharingModel", object.external],

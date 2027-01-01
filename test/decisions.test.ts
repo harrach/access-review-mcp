@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readSharingRules } from "../src/metadata/sharing.js";
-import { countFindings, verdictFor } from "../src/report/verdict.js";
 import { RULES, type RuleId } from "../src/rules/catalog.js";
 import { finding } from "../src/rules/finding.js";
 import { compareFilters } from "../src/rules/sharing.js";
+import { countFindings, verdictFor } from "../src/rules/verdict.js";
 import { parseXml } from "../src/source/xml.js";
 import { reviewFiles } from "./helpers/review.js";
 import {

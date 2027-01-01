@@ -1,5 +1,12 @@
-/** What each strong system permission lets a user do. Names are from the Metadata API and object reference. */
-export const TOP_PERMISSIONS: ReadonlyMap<string, string> = new Map(
+import { nameKey } from "../metadata/names.js";
+
+/** From strongest to weakest. */
+export const STRENGTHS = ["critical", "high", "normal"] as const;
+
+export type Strength = (typeof STRENGTHS)[number];
+
+/** Permissions that give control over the org, with what each one lets a user do. Names are from the Metadata API. */
+const CRITICAL_PERMISSIONS: ReadonlyMap<string, string> = new Map(
   Object.entries({
     ModifyAllData: "see, change and delete every record",
     ViewAllData: "see every record",
@@ -8,10 +15,10 @@ export const TOP_PERMISSIONS: ReadonlyMap<string, string> = new Map(
     ModifyMetadata: "change the setup of the org, including security",
     AssignPermissionSets: "give permission sets to users, also to themselves",
     ManageProfilesPermissionsets: "change profiles and permission sets, also their own",
-  }).map(([name, meaning]) => [name.toLowerCase(), meaning]),
+  }).map(([name, meaning]) => [nameKey(name), meaning]),
 );
 
-export const STRONG_PERMISSIONS: ReadonlySet<string> = new Set(
+const HIGH_PERMISSIONS: ReadonlySet<string> = new Set(
   [
     "ActivateSystemModeFlows",
     "BreakGlassLoginAllowed",
@@ -48,5 +55,16 @@ export const STRONG_PERMISSIONS: ReadonlySet<string> = new Set(
     "ViewAllFieldsGlobal",
     "ViewAllUsers",
     "ViewEncryptedData",
-  ].map((name) => name.toLowerCase()),
+  ].map(nameKey),
 );
+
+export function strengthOf(permission: string): Strength {
+  const key = nameKey(permission);
+  if (CRITICAL_PERMISSIONS.has(key)) return "critical";
+  return HIGH_PERMISSIONS.has(key) ? "high" : "normal";
+}
+
+/** What a critical permission lets a user do, for example "see every record". */
+export function meaningOf(permission: string): string | undefined {
+  return CRITICAL_PERMISSIONS.get(nameKey(permission));
+}

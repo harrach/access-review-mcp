@@ -1,9 +1,8 @@
 import * as z from "zod/v4";
+import { decodeText } from "./source/decode.js";
 import type { Snapshot } from "./source/snapshot.js";
-import { decodeText } from "./source/xml.js";
 
 export const CONFIG_FILE = ".access-review.json";
-export const DEFAULT_MAX_FILE_MB = 10;
 
 const pattern = z
   .string()
@@ -16,12 +15,19 @@ const schema = z.strictObject({
   sensitiveFields: z.array(pattern).max(1000).default([]),
   /** Fields that are not sensitive, even if the built-in list or a classification says so. */
   notSensitiveFields: z.array(pattern).max(1000).default([]),
-  maxFileSizeMb: z.number().min(1).max(50).default(DEFAULT_MAX_FILE_MB),
+  maxFileSizeMb: z.number().min(1).max(50).default(10),
 });
 
 export type Config = z.output<typeof schema>;
 
-export const DEFAULT_CONFIG: Config = schema.parse({});
+const DEFAULT_CONFIG: Config = schema.parse({});
+
+/** The size limit before the settings are read. */
+export const DEFAULT_MAX_FILE_BYTES = maxFileBytes(DEFAULT_CONFIG);
+
+export function maxFileBytes(config: Config): number {
+  return config.maxFileSizeMb * 1024 * 1024;
+}
 
 export interface LoadedConfig {
   config: Config;
@@ -32,8 +38,8 @@ export interface LoadedConfig {
 export async function loadConfig(snapshot: Snapshot): Promise<LoadedConfig> {
   const content = (await snapshot.read([CONFIG_FILE])).get(CONFIG_FILE);
   if (content === undefined) return { config: DEFAULT_CONFIG, broken: false };
+  if (!Buffer.isBuffer(content)) return { config: DEFAULT_CONFIG, broken: true };
   try {
-    if (!Buffer.isBuffer(content)) throw content;
     return { config: schema.parse(JSON.parse(decodeText(content))), broken: false };
   } catch {
     return { config: DEFAULT_CONFIG, broken: true };

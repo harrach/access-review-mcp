@@ -1,5 +1,7 @@
-import { type Finding, SEVERITIES, type Severity } from "../rules/catalog.js";
+import { SEVERITIES, type Severity } from "./catalog.js";
+import type { Finding } from "./finding.js";
 
+/** From best to worst. */
 export const VERDICTS = ["go", "go with fixes", "no-go"] as const;
 
 export type Verdict = (typeof VERDICTS)[number];
@@ -16,4 +18,8 @@ export function countFindings(findings: readonly Finding[]): Counts {
 export function verdictFor(counts: Counts): Verdict {
   if (counts.critical > 0) return "no-go";
   return counts.high > 0 || counts.medium > 0 ? "go with fixes" : "go";
+}
+
+export function isSameOrWorse(verdict: Verdict, limit: Verdict): boolean {
+  return VERDICTS.indexOf(verdict) >= VERDICTS.indexOf(limit);
 }
