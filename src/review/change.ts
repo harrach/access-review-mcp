@@ -1,4 +1,5 @@
 import { CONFIG_FILE } from "../config.js";
+import { loadNamespace } from "../load/namespace.js";
 import {
   type AccessFile,
   accessFiles,
@@ -24,6 +25,8 @@ export interface Change {
   before: StateFiles;
   after: StateFiles;
   changedPaths: ReadonlySet<string>;
+  /** The namespace from before the change: a change cannot decide which files belong together. */
+  namespace: string | undefined;
 }
 
 /** A changed file that also decides access, but that this version does not read. */
@@ -33,14 +36,16 @@ export interface NotCheckedFile {
 }
 
 export async function findChange(before: Snapshot, after: Snapshot): Promise<Change> {
+  const namespace = await loadNamespace(before);
   const allPaths = new Set([...before.entries.keys(), ...after.entries.keys()]);
   const relevant = [...allPaths].filter(
     (path) => classify(path) || notCheckedType(path) || path === CONFIG_FILE,
   );
   return {
-    before: { snapshot: before, files: accessFiles(before.entries.keys()) },
-    after: { snapshot: after, files: accessFiles(after.entries.keys()) },
+    before: { snapshot: before, files: accessFiles(before.entries.keys(), namespace) },
+    after: { snapshot: after, files: accessFiles(after.entries.keys(), namespace) },
     changedPaths: await changedPaths(before, after, relevant),
+    namespace,
   };
 }
 

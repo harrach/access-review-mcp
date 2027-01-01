@@ -19,7 +19,7 @@ export const GROUPS = {
     joinedFix:
       "Take the permission set out of the group, or mute this access in the group, if not everybody in the group needs it.",
     missingSets:
-      "Permission sets of group {group} that are not in the project: {sets}. Their access is not included.",
+      "Permission sets that are in a group, but not in the project: {sets}. Their access is not included.",
     missingMutingSet:
       "Group {group} uses muting permission set {mutingSet}, which is not in the project. Its effect is not included.",
   },

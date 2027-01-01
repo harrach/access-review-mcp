@@ -5,6 +5,7 @@ import type { PermissionSetGroup, Reference } from "../../metadata/group.js";
 import { nameKey } from "../../metadata/names.js";
 import { CHECKS } from "../../settings/rules/checks.js";
 import { GROUPS } from "../../settings/rules/groups.js";
+import { compareText } from "../../text/compare.js";
 import { fill } from "../../text/fill.js";
 import { quoteName } from "../../text/sanitize.js";
 import { type Finding, finding } from "../finding.js";
@@ -33,6 +34,7 @@ interface SetInGroup {
 export function reviewGroups(comparison: AccessComparison, gainedBySet: GainedBySet): AccessChanges {
   const { before, after, isSensitive } = comparison;
   const changes = noChanges();
+  const missingSets: Reference[] = [];
   for (const [key, now] of after.groupAccess) {
     const { group } = now;
     const old = before.groupAccess.get(key);
@@ -43,12 +45,13 @@ export function reviewGroups(comparison: AccessComparison, gainedBySet: GainedBy
       ...newUnknownSets(old, now),
       ...grantFindings({ type: "PermissionSetGroup", name: group.name }, newGrants, isSensitive),
     );
-    changes.notes.push(...missingSetsNotes(old, now));
+    missingSets.push(...now.missingSets.filter(wasInGroup(old)));
     changes.notes.push(...now.missingMutingSets.map((reference) => missingMutingNote(group, reference)));
   }
   for (const [key, old] of before.groupAccess) {
     if (!after.groupAccess.has(key)) changes.removed += countLostByGroup(old, NO_GRANTS, after);
   }
+  changes.notes.push(...missingSetsNotes(missingSets));
   return changes;
 }
 
@@ -135,11 +138,15 @@ function wasInGroup(old: GroupAccess | undefined): (reference: Reference) => boo
   return ({ name }) => known.has(nameKey(name));
 }
 
-/** Without this note, nobody sees that the review does not know all access of the group. */
-function missingSetsNotes(old: GroupAccess | undefined, { group, missingSets }: GroupAccess): string[] {
-  const sets = missingSets.filter(wasInGroup(old)).map(({ name }) => quoteName(name));
-  if (sets.length === 0) return [];
-  return [fill(messages.missingSets, { group: quoteName(group.name), sets: sets.join(", ") })];
+/**
+ * Without this note, nobody sees that the review does not know all access of the groups. It is one
+ * note for all groups, because the report shows only a few notes and must not lose the others.
+ */
+function missingSetsNotes(missingSets: readonly Reference[]): string[] {
+  if (missingSets.length === 0) return [];
+  const nameByKey = new Map(missingSets.map(({ name }) => [nameKey(name), name]));
+  const sets = [...nameByKey.values()].sort(compareText).map(quoteName);
+  return [fill(messages.missingSets, { sets: sets.join(", ") })];
 }
 
 function newUnknownSets(old: GroupAccess | undefined, now: GroupAccess): Finding[] {

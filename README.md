@@ -373,15 +373,21 @@ The verdict is advice. A person must make the decision.
 The review shows new access one time, at the location that gives it. If a permission set gets new access, the finding also
 shows the groups that now give this access. The review counts the access that users lose, but this is not a finding.
 
-A strong system permission can include rights on objects. For example, Salesforce adds View All on every object to a
-permission set with View All Data. If a change adds such a permission together with these rights, the review makes one
-finding for the permission. The finding shows the number of objects. If a group mutes the permission but not the right on
-the object, the right has its own finding.
+The system permissions `ViewAllData`, `ModifyAllData` and `ViewAllFieldsGlobal` include rights on objects. For
+`ViewAllData`, Salesforce even requires rights on every object in the same permission set. If a change adds such a
+permission together with rights that it includes, the review makes one finding for the permission. The finding shows the
+number of objects. If a group mutes the permission but not the right on the object, the right has its own finding.
 
 If your org has a namespace, a permission set group contains names such as `Acme__Sales`, but the file has the name
-`Sales`. To find the file, the review uses the `namespace` in `sfdx-project.json` from before the change. If a permission
-set of a group is not in the project, the report contains a note, or the finding CHK-02 if the permission set is new in
-the group.
+`Sales`. The review uses the `namespace` in `sfdx-project.json` from before the change, and reads both names as the same
+permission set.
+
+If a muting permission set is in two files, the org uses the file that you deploy last. The review does not know the
+order. Thus, it counts only the rights that both files mute.
+
+A group can contain a permission set that is not in the project. If the permission set is new in the group, the review
+makes the finding CHK-02. If it was in the group before, the report shows it in a note. There is one note for all
+groups.
 
 ### Sensitive fields
 

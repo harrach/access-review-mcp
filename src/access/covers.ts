@@ -21,6 +21,15 @@ const INCLUDES_OBJECT_RIGHT: Readonly<Record<ObjectRight, WiderAccess>> = {
   "view all fields": { rights: [], systemPermissions: ["ViewAllFieldsGlobal"] },
 };
 
+const PERMISSIONS_ON_OBJECTS: ReadonlySet<string> = new Set(
+  Object.values(INCLUDES_OBJECT_RIGHT).flatMap(({ systemPermissions }) => systemPermissions.map(nameKey)),
+);
+
+/** True for a system permission that includes rights on all objects, such as ViewAllData. */
+export function includesObjectRights({ kind, target }: Grant): boolean {
+  return kind === "system" && PERMISSIONS_ON_OBJECTS.has(nameKey(target));
+}
+
 /**
  * True when the earlier access already includes this right, directly or through a wider one.
  * Example: replacing "Modify All" with "edit" and "delete" gives nobody anything new.

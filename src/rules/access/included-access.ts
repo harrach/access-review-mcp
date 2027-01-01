@@ -1,15 +1,15 @@
-import { covers } from "../../access/covers.js";
+import { covers, includesObjectRights } from "../../access/covers.js";
 import { nameKey } from "../../metadata/names.js";
 import type { NewGrant } from "./grant-findings.js";
 
 /**
- * Salesforce adds "View All" on every object to a permission set with ViewAllData. Hundreds of
- * findings about single objects would then hide all others. So take out the rights on objects that
- * a new system permission includes, and count their objects at that permission.
+ * Salesforce requires rights on every object, nearly always "View All", in a permission set with
+ * ViewAllData. Hundreds of findings about single objects would then hide all others. So take out the
+ * rights on objects that a new system permission includes, and count their objects at that permission.
  */
 export function joinIncludedAccess(newGrants: readonly NewGrant[]): NewGrant[] {
   const permissions = newGrants
-    .filter(({ grant, rule }) => grant.kind === "system" && rule !== "MUT-01")
+    .filter(({ grant, rule }) => includesObjectRights(grant) && rule !== "MUT-01")
     .map((permission) => ({
       permission,
       asMap: new Map([[permission.grant.key, permission.grant]]),

@@ -1,4 +1,5 @@
-import { nameKey } from "../metadata/names.js";
+import type { Reference } from "../metadata/group.js";
+import { withoutNamespace } from "../metadata/names.js";
 import { decodeText } from "../source/decode.js";
 import type { Snapshot } from "../source/snapshot.js";
 import type { LoadedAccess } from "./access.js";
@@ -18,37 +19,22 @@ export async function loadNamespace(snapshot: Snapshot): Promise<string | undefi
   }
 }
 
-/**
- * In an org with a namespace, a group names its sets with the namespace ("Acme__Sales"), but the
- * files of these sets do not have it ("Sales"). Use the names of the files, so that they are found.
- */
-export function withFileNames(access: LoadedAccess, namespace: string | undefined): LoadedAccess {
-  if (namespace === undefined) return access;
-  const prefix = `${nameKey(namespace)}__`;
-  const { permissionSets, mutingSets, groups } = access;
-  const items = [...groups.items].map(
+/** Groups name their sets with the namespace of the project, but `accessFiles` leaves it out. */
+export function withoutNamespaceInGroups(access: LoadedAccess, namespace: string | undefined): LoadedAccess {
+  const short = (reference: Reference) => ({
+    ...reference,
+    name: withoutNamespace(reference.name, namespace),
+  });
+  const items = [...access.groups.items].map(
     ([key, group]) =>
       [
         key,
         {
           ...group,
-          permissionSets: group.permissionSets.map(fileNameIn(permissionSets.items, prefix)),
-          mutingSets: group.mutingSets.map(fileNameIn(mutingSets.items, prefix)),
+          permissionSets: group.permissionSets.map(short),
+          mutingSets: group.mutingSets.map(short),
         },
       ] as const,
   );
-  return { ...access, groups: { ...groups, items: new Map(items) } };
-}
-
-/** A file that has exactly the name in the group always comes first. */
-function fileNameIn(
-  items: ReadonlyMap<string, unknown>,
-  prefix: string,
-): <T extends { name: string }>(reference: T) => T {
-  return (reference) => {
-    const key = nameKey(reference.name);
-    if (items.has(key) || !key.startsWith(prefix)) return reference;
-    const name = reference.name.slice(prefix.length);
-    return items.has(nameKey(name)) ? { ...reference, name } : reference;
-  };
+  return { ...access, groups: { ...access.groups, items: new Map(items) } };
 }
