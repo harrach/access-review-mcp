@@ -1,3 +1,5 @@
+import { NOT_CHECKED_TYPES } from "../settings/texts/names.js";
+
 export type FileKind =
   | "permissionSet"
   | "permissionSetPart"
@@ -41,36 +43,14 @@ export const SHARING_RULE_TAGS = [
   "sharingTerritoryRules",
 ] as const;
 
-/** Files that also decide who sees what, but that this version does not read. */
-const NOT_CHECKED_BY_SUFFIX: ReadonlyMap<string, string> = new Map(
-  Object.entries({
-    sharingset: "Sharing set",
-    useraccesspolicy: "User access policy",
-    network: "Experience Cloud site",
-    site: "Site",
-    group: "Public group",
-    role: "Role",
-    queue: "Queue",
-    delegategroup: "Delegated administration group",
-    connectedapp: "Connected app",
-    accountrelationshipsharerule: "Account relationship share rule",
-    profilepasswordpolicy: "Profile password policy",
-    profilesessionsetting: "Profile session setting",
-  }),
-);
+const NOT_CHECKED_BY_ENDING = namesByKey(NOT_CHECKED_TYPES.byEnding);
+const NOT_CHECKED_RULE_BY_FOLDER = namesByKey(NOT_CHECKED_TYPES.ruleByFolder);
+const NOT_CHECKED_SETTINGS = namesByKey(NOT_CHECKED_TYPES.bySettingsFile);
 
-/** The ending ".rule" is used for more types, so here the folder decides. */
-const NOT_CHECKED_RULE_BY_FOLDER: ReadonlyMap<string, string> = new Map(
-  Object.entries({
-    restrictionrules: "Restriction rule",
-    fieldrestrictionrules: "Field restriction rule",
-  }),
-);
-
-const NOT_CHECKED_SETTINGS: ReadonlyMap<string, string> = new Map([
-  ["sharing.settings", "Sharing settings"],
-  ["security.settings", "Security settings"],
-]);
+/** With a map, a file name such as "constructor" cannot match a built-in property. */
+function namesByKey(names: Readonly<Record<string, string>>): ReadonlyMap<string, string> {
+  return new Map(Object.entries(names));
+}
 
 /** Folders of a split permission set that say what a user sees in the menu, not what a user may open. */
 const DISPLAY_ONLY_FOLDERS = new Set(["applicationvisibilities", "recordtypevisibilities", "tabsettings"]);
@@ -100,11 +80,11 @@ export function notCheckedType(path: string): string | undefined {
   const { folders, file } = splitPath(path);
   if (isSkipped(folders)) return undefined;
   const lower = file.toLowerCase();
-  if (/^destructivechanges(pre|post)?\.xml$/.test(lower)) return "Deletion manifest";
+  if (/^destructivechanges(pre|post)?\.xml$/.test(lower)) return NOT_CHECKED_TYPES.deletionManifest;
   const stem = withoutEnding(lower, META_ENDING);
   const suffix = stem.slice(stem.lastIndexOf(".") + 1);
   if (suffix === "rule") return NOT_CHECKED_RULE_BY_FOLDER.get((folders.at(-1) ?? "").toLowerCase());
-  return NOT_CHECKED_SETTINGS.get(stem) ?? NOT_CHECKED_BY_SUFFIX.get(suffix);
+  return NOT_CHECKED_SETTINGS.get(stem) ?? NOT_CHECKED_BY_ENDING.get(suffix);
 }
 
 type KindAndName = Pick<AccessFile, "kind" | "name">;

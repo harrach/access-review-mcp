@@ -1,5 +1,5 @@
 import { nameKey } from "../metadata/names.js";
-import { FIELDS, SENSITIVE_WORDS } from "./settings/fields.js";
+import { FIELDS, SENSITIVE_WORDS } from "../settings/rules/fields.js";
 
 const { messages } = FIELDS;
 

@@ -2,12 +2,14 @@ import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { nameKey } from "../src/metadata/names.js";
 import { RULES } from "../src/rules/catalog.js";
-import { SENSITIVE_WORDS } from "../src/rules/settings/fields.js";
-import type { Section } from "../src/rules/settings/section.js";
-import { CRITICAL_PERMISSIONS, HIGH_PERMISSIONS } from "../src/rules/settings/system-permissions.js";
+import { SENSITIVE_WORDS } from "../src/settings/rules/fields.js";
+import type { Section } from "../src/settings/rules/section.js";
+import { CRITICAL_PERMISSIONS, HIGH_PERMISSIONS } from "../src/settings/rules/system-permissions.js";
+import { NAMES } from "../src/settings/texts/names.js";
 import { fill } from "../src/text/fill.js";
+import { cleanAccess } from "../src/text/sanitize.js";
 
-const SETTINGS = new URL("../src/rules/settings/", import.meta.url);
+const SETTINGS = new URL("../src/settings/rules/", import.meta.url);
 
 function isSection(value: unknown): value is Section {
   return typeof value === "object" && value !== null && "rules" in value && "messages" in value;
@@ -38,6 +40,20 @@ describe("the rule settings", () => {
   });
   it("the sensitive words are written in the form that the comparison needs", () => {
     for (const word of SENSITIVE_WORDS) expect(word).toMatch(/^[a-z0-9]+( [a-z0-9]+)*$/);
+  });
+});
+
+describe("the texts", () => {
+  it("the names of kinds, rights and types stay as they are when the output is cleaned", () => {
+    const { accessKinds, rights, componentTypes } = NAMES;
+    const names = [accessKinds, rights, componentTypes].flatMap((group) => Object.values<string>(group));
+    for (const name of names) expect(cleanAccess(name)).toBe(name);
+  });
+  it("the texts about access stay as they are when the output is cleaned", async () => {
+    const messages = (await sections()).flatMap((section) => Object.entries(section.messages));
+    const aboutAccess = messages.filter(([key]) => /^access|^accountAccess$/.test(key));
+    expect(aboutAccess.length).toBeGreaterThan(0);
+    for (const [, text] of aboutAccess) expect(cleanAccess(text)).toBe(text);
   });
 });
 

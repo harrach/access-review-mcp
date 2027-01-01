@@ -1,8 +1,8 @@
 import type { SharingRule } from "../metadata/sharing.js";
+import { ALL_USERS_OF_A_TYPE, SHARING } from "../settings/rules/sharing.js";
 import { fill } from "../text/fill.js";
 import { quoteName } from "../text/sanitize.js";
 import { type Finding, finding } from "./finding.js";
-import { ALL_USERS_OF_A_TYPE, SHARING } from "./settings/sharing.js";
 
 const { rules, messages } = SHARING;
 

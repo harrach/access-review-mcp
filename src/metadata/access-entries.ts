@@ -1,3 +1,4 @@
+import { FILE_PROBLEMS } from "../settings/texts/file-problems.js";
 import { FileProblem } from "../source/errors.js";
 import { booleanOf, childNamed, childText, type XmlNode } from "../source/xml.js";
 import type { GrantKind, ObjectRight } from "./grant.js";
@@ -61,7 +62,7 @@ export function readAccessEntry(tag: string, entry: XmlNode): Iterable<EntryRigh
 function namedAccess(kind: GrantKind, nameTag: string): EntryReader {
   return function* (entry) {
     const enabled = childNamed(entry, "enabled");
-    if (!enabled) throw new FileProblem("An access entry does not say if it is on or off.", entry.line);
+    if (!enabled) throw new FileProblem(FILE_PROBLEMS.entryWithoutSwitch, entry.line);
     const isOn = booleanOf(enabled);
     yield { kind, target: requiredName(entry, nameTag), right: "on", isOn, line: entry.line };
   };
@@ -118,9 +119,9 @@ function* unknownAccess(tag: string, entry: XmlNode): Generator<EntryRight> {
 
 function requiredName(entry: XmlNode, tag: string): string {
   const name = childText(entry, tag);
-  if (name === undefined) throw new FileProblem("An access entry has no name.", entry.line);
+  if (name === undefined) throw new FileProblem(FILE_PROBLEMS.entryWithoutName, entry.line);
   if (name.length > MAX_NAME_LENGTH) {
-    throw new FileProblem("The name in an access entry is too long.", entry.line);
+    throw new FileProblem(FILE_PROBLEMS.entryNameTooLong, entry.line);
   }
   return name;
 }

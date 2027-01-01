@@ -1,15 +1,15 @@
-import { APEX } from "./settings/apex.js";
-import { CHECKS } from "./settings/checks.js";
-import { FIELDS } from "./settings/fields.js";
-import { GROUPS } from "./settings/groups.js";
-import { GUEST_USERS } from "./settings/guest-users.js";
-import { OBJECTS } from "./settings/objects.js";
-import { OTHER_ACCESS } from "./settings/other-access.js";
-import { OWD } from "./settings/owd.js";
-import type { Section } from "./settings/section.js";
-import { SESSION } from "./settings/session.js";
-import { SHARING } from "./settings/sharing.js";
-import { SYSTEM_PERMISSIONS } from "./settings/system-permissions.js";
+import { APEX } from "../settings/rules/apex.js";
+import { CHECKS } from "../settings/rules/checks.js";
+import { FIELDS } from "../settings/rules/fields.js";
+import { GROUPS } from "../settings/rules/groups.js";
+import { GUEST_USERS } from "../settings/rules/guest-users.js";
+import { OBJECTS } from "../settings/rules/objects.js";
+import { OTHER_ACCESS } from "../settings/rules/other-access.js";
+import { OWD } from "../settings/rules/owd.js";
+import type { Section } from "../settings/rules/section.js";
+import { SESSION } from "../settings/rules/session.js";
+import { SHARING } from "../settings/rules/sharing.js";
+import { SYSTEM_PERMISSIONS } from "../settings/rules/system-permissions.js";
 
 /** All rules. Each section has its own file in `settings`. */
 export const RULES = {

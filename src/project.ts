@@ -1,5 +1,6 @@
 import { realpath, stat } from "node:fs/promises";
 import { DEFAULT_MAX_FILE_BYTES } from "./config.js";
+import { NAMES } from "./settings/texts/names.js";
 import { CommitSnapshot } from "./source/commit-snapshot.js";
 import { DiskSnapshot } from "./source/disk-snapshot.js";
 import { UserError } from "./source/errors.js";
@@ -76,7 +77,7 @@ export class Project {
 
   private async onDisk(): Promise<ProjectState> {
     const snapshot = await DiskSnapshot.open(this.git, this.root, DEFAULT_MAX_FILE_BYTES);
-    return { snapshot, state: { name: "files on disk", commit: null } };
+    return { snapshot, state: { name: NAMES.filesOnDisk, commit: null } };
   }
 }
 

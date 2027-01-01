@@ -1,7 +1,7 @@
 import { CONFIG_FILE, loadConfig, maxFileBytes } from "../config.js";
 import { compareFindings, type Finding } from "../rules/finding.js";
-import { CHECKS } from "../rules/settings/checks.js";
 import { type Counts, countFindings, type Verdict, verdictFor } from "../rules/verdict.js";
+import { CHECKS } from "../settings/rules/checks.js";
 import type { Snapshot } from "../source/snapshot.js";
 import { compareText } from "../text/compare.js";
 import { fill } from "../text/fill.js";

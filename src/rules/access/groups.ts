@@ -3,11 +3,11 @@ import { type Container, isForGuests } from "../../metadata/container.js";
 import type { Grant, GrantMap } from "../../metadata/grant.js";
 import type { PermissionSetGroup, Reference } from "../../metadata/group.js";
 import { nameKey } from "../../metadata/names.js";
+import { CHECKS } from "../../settings/rules/checks.js";
+import { GROUPS } from "../../settings/rules/groups.js";
 import { fill } from "../../text/fill.js";
 import { quoteName } from "../../text/sanitize.js";
 import { type Finding, finding } from "../finding.js";
-import { CHECKS } from "../settings/checks.js";
-import { GROUPS } from "../settings/groups.js";
 import {
   type AccessChanges,
   type AccessComparison,

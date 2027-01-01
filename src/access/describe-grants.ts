@@ -1,20 +1,12 @@
 import { type Grant, type GrantKind, OBJECT_RIGHTS } from "../metadata/grant.js";
 import { nameKey } from "../metadata/names.js";
+import { NAMES } from "../settings/texts/names.js";
 import { compareText } from "../text/compare.js";
 
-/** Put before the name. System permissions, objects and fields are clear without it. */
-const KIND_LABEL: Partial<Record<GrantKind, string>> = {
-  apexClass: "Apex class",
-  page: "page",
-  flow: "flow",
-  customPermission: "custom permission",
-  externalCredential: "external credential",
-  externalDataSource: "external data source",
-  agent: "agent",
-  customSetting: "custom setting",
-  customMetadataType: "custom metadata type",
-  dataSpace: "data space",
-};
+const KIND_NAMES: Partial<Record<GrantKind, string>> = NAMES.accessKinds;
+
+/** Other rights keep the name that Salesforce uses in the file. */
+const RIGHT_NAMES: ReadonlyMap<string, string> = new Map(Object.entries(NAMES.rights));
 
 const RIGHT_ORDER: readonly string[] = OBJECT_RIGHTS;
 
@@ -29,12 +21,13 @@ function describeTarget(grants: readonly Grant[]): string {
   const rights = grants
     .map(({ right }) => right)
     .filter((right) => right !== "on")
-    .sort(compareRights);
+    .sort(compareRights)
+    .map((right) => RIGHT_NAMES.get(right) ?? right);
   return rights.length > 0 ? `${label}: ${rights.join(", ")}` : label;
 }
 
 function labelOf({ kind, target }: Grant): string {
-  const label = KIND_LABEL[kind];
+  const label = KIND_NAMES[kind];
   return label ? `${label} ${target}` : target;
 }
 

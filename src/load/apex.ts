@@ -1,6 +1,7 @@
 import { type ApexFile, readApex, readApiVersion } from "../metadata/apex.js";
 import type { AccessFile } from "../metadata/classify.js";
 import { nameKey } from "../metadata/names.js";
+import { FILE_PROBLEMS } from "../settings/texts/file-problems.js";
 import { decodeText } from "../source/decode.js";
 import { FileProblem } from "../source/errors.js";
 import type { Snapshot } from "../source/snapshot.js";
@@ -19,7 +20,7 @@ export async function loadApex(snapshot: Snapshot, files: readonly AccessFile[])
       return;
     }
     const source = readApex(decodeText(bytes));
-    if (!source.recognized) throw new FileProblem("No Apex class was found in the file.");
+    if (!source.recognized) throw new FileProblem(FILE_PROBLEMS.noApexClass);
     items.set(key, { file: file.path, source });
   });
   for (const [key, version] of versions) {

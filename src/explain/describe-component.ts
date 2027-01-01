@@ -4,7 +4,9 @@ import type { LoadedAccess } from "../load/access.js";
 import { type Container, type ContainerType, isForGuests } from "../metadata/container.js";
 import type { PermissionSetGroup } from "../metadata/group.js";
 import { nameKey } from "../metadata/names.js";
+import { EXPLANATION } from "../settings/texts/explanation.js";
 import { compareText } from "../text/compare.js";
+import { fill } from "../text/fill.js";
 import { cleanAccess, cleanName, quoteName } from "../text/sanitize.js";
 import type { ExplainableGrant } from "./describe-access.js";
 import type { Explanation, MutedAccess } from "./explanation.js";
@@ -12,10 +14,8 @@ import type { Component } from "./find-component.js";
 
 /** What is special about one type of container, and easy to misunderstand. */
 const TYPE_NOTES: Partial<Record<ContainerType, string>> = {
-  MutingPermissionSet:
-    "This is a muting permission set. The access in this list is taken away from the groups that use it.",
-  Profile:
-    "A retrieved profile can be incomplete. It contains only entries for the components that were retrieved with it.",
+  MutingPermissionSet: EXPLANATION.mutingPermissionSet,
+  Profile: EXPLANATION.profile,
 };
 
 /** A component and its rights, before the rights are put into lists. */
@@ -102,13 +102,9 @@ function mutedAccess({ muted }: GroupAccess): MutedAccess[] {
 
 function missingMemberNotes({ missingSets, missingMutingSets }: GroupAccess): string[] {
   return [
-    ...missingSets.map(
-      ({ name }) =>
-        `Permission set ${quoteName(name)} is in the group but not in the project, so its access is missing here.`,
-    ),
-    ...missingMutingSets.map(
-      ({ name }) =>
-        `Muting permission set ${quoteName(name)} is not in the project, so its effect is missing here.`,
+    ...missingSets.map(({ name }) => fill(EXPLANATION.missingSet, { set: quoteName(name) })),
+    ...missingMutingSets.map(({ name }) =>
+      fill(EXPLANATION.missingMutingSet, { mutingSet: quoteName(name) }),
     ),
   ];
 }

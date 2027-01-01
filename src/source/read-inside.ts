@@ -1,8 +1,8 @@
 import { constants } from "node:fs";
 import { type FileHandle, lstat, open, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
+import { FILE_PROBLEMS } from "../settings/texts/file-problems.js";
 import { FileProblem } from "./errors.js";
-import { LINK_REASON, SIZE_REASON } from "./read-limits.js";
 import type { Content } from "./snapshot.js";
 
 /** Node puts this character in place of bytes that are not valid UTF-8. */
@@ -13,12 +13,12 @@ const REPLACEMENT_CHARACTER = "\uFFFD";
  * project folder. Returns undefined when the file does not exist.
  */
 export async function readInside(root: string, path: string, maxBytes: number): Promise<Content | undefined> {
-  if (path.includes(REPLACEMENT_CHARACTER)) return new FileProblem("The file name is not valid UTF-8.");
+  if (path.includes(REPLACEMENT_CHARACTER)) return new FileProblem(FILE_PROBLEMS.nameNotUtf8);
   const fullPath = join(root, path);
   try {
-    if ((await lstat(fullPath)).isSymbolicLink()) return new FileProblem(LINK_REASON);
+    if ((await lstat(fullPath)).isSymbolicLink()) return new FileProblem(FILE_PROBLEMS.link);
     const realPath = await realpath(fullPath);
-    if (!isInside(root, realPath)) return new FileProblem("The file is outside the project folder.");
+    if (!isInside(root, realPath)) return new FileProblem(FILE_PROBLEMS.outsideProject);
     const file = await open(realPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
     try {
       return await readOpenFile(file, maxBytes);
@@ -28,15 +28,15 @@ export async function readInside(root: string, path: string, maxBytes: number): 
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === "ENOENT" || code === "ENOTDIR") return undefined;
-    return new FileProblem("The file could not be opened.");
+    return new FileProblem(FILE_PROBLEMS.notOpened);
   }
 }
 
 /** Never reads more than the size that was checked, even if the file grows at the same time. */
 async function readOpenFile(file: FileHandle, maxBytes: number): Promise<Content> {
   const info = await file.stat();
-  if (!info.isFile()) return new FileProblem("This is not a normal file.");
-  if (info.size > maxBytes) return new FileProblem(SIZE_REASON);
+  if (!info.isFile()) return new FileProblem(FILE_PROBLEMS.notNormalFile);
+  if (info.size > maxBytes) return new FileProblem(FILE_PROBLEMS.tooLarge);
   const buffer = Buffer.alloc(info.size);
   let filled = 0;
   while (filled < buffer.length) {

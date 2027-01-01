@@ -1,5 +1,5 @@
 import { nameKey } from "../metadata/names.js";
-import { CRITICAL_PERMISSIONS, HIGH_PERMISSIONS } from "./settings/system-permissions.js";
+import { CRITICAL_PERMISSIONS, HIGH_PERMISSIONS } from "../settings/rules/system-permissions.js";
 
 /** From strongest to weakest. */
 export const STRENGTHS = ["critical", "high", "normal"] as const;

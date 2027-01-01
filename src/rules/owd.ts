@@ -1,9 +1,9 @@
 import type { ObjectAccess, SharingDefault } from "../metadata/objects.js";
+import { OWD } from "../settings/rules/owd.js";
 import { fill } from "../text/fill.js";
 import { quoteName } from "../text/sanitize.js";
 import type { RuleId } from "./catalog.js";
 import { type Finding, finding } from "./finding.js";
-import { OWD } from "./settings/owd.js";
 
 const { messages } = OWD;
 

@@ -1,10 +1,9 @@
+import { FILE_PROBLEMS } from "../settings/texts/file-problems.js";
 import { FileProblem } from "./errors.js";
 import type { Git } from "./git.js";
 import type { GitObjects } from "./git-objects.js";
-import { checkTotalBytes, LINK_REASON, MAX_RAW_FILE_BYTES, SIZE_REASON } from "./read-limits.js";
+import { checkTotalBytes, MAX_RAW_FILE_BYTES } from "./read-limits.js";
 import { type Content, entriesByPath, type Snapshot, type TreeEntry } from "./snapshot.js";
-
-const MISSING_REASON = "Git does not have the content of this file here.";
 
 interface StoredFile {
   path: string;
@@ -60,7 +59,7 @@ export class CommitSnapshot implements Snapshot {
       totalBytes,
     );
     for (const { path, id } of readable) {
-      result.set(path, contents.get(id) ?? new FileProblem(MISSING_REASON));
+      result.set(path, contents.get(id) ?? new FileProblem(FILE_PROBLEMS.notInGit));
     }
     return result;
   }
@@ -71,8 +70,8 @@ function storedFile(
   { path, type, id, size }: TreeEntry,
   { maxBytes, linksAsText }: ReadOptions,
 ): StoredFile | FileProblem {
-  if (type === "link" && !linksAsText) return new FileProblem(LINK_REASON);
-  if (size === undefined || !id) return new FileProblem(MISSING_REASON);
-  if (size > maxBytes) return new FileProblem(SIZE_REASON);
+  if (type === "link" && !linksAsText) return new FileProblem(FILE_PROBLEMS.link);
+  if (size === undefined || !id) return new FileProblem(FILE_PROBLEMS.notInGit);
+  if (size > maxBytes) return new FileProblem(FILE_PROBLEMS.tooLarge);
   return { path, id, size };
 }

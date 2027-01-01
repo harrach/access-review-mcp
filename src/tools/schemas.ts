@@ -1,7 +1,7 @@
 import * as z from "zod/v4";
-import { DATA_NOTICE, LIMITS } from "../report/limits.js";
-import { SEVERITIES } from "../rules/settings/section.js";
 import { VERDICTS } from "../rules/verdict.js";
+import { SEVERITIES } from "../settings/rules/section.js";
+import { DATA_NOTICE, LIMITS } from "../settings/texts/limits.js";
 
 export const refSchema = z.string().min(1).max(200);
 

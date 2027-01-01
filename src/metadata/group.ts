@@ -1,3 +1,4 @@
+import { FILE_PROBLEMS } from "../settings/texts/file-problems.js";
 import { FileProblem } from "../source/errors.js";
 import { booleanOf, childrenNamed, type XmlNode } from "../source/xml.js";
 import { nameKey } from "./names.js";
@@ -20,7 +21,7 @@ export interface PermissionSetGroup {
 function references(root: XmlNode, tag: string): Reference[] {
   return childrenNamed(root, tag).map((node) => {
     const name = node.text.trim();
-    if (!name) throw new FileProblem("The group contains an entry without a name.", node.line);
+    if (!name) throw new FileProblem(FILE_PROBLEMS.groupEntryWithoutName, node.line);
     return { name, line: node.line };
   });
 }

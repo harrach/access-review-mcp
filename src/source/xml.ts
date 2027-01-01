@@ -1,4 +1,5 @@
 import { SaxesParser } from "saxes";
+import { FILE_PROBLEMS } from "../settings/texts/file-problems.js";
 import { decodeText } from "./decode.js";
 import { FileProblem } from "./errors.js";
 
@@ -26,29 +27,23 @@ export function parseXml(bytes: Uint8Array, expectedRoots: readonly string[]): X
   const tree = collectTree(parser);
   parser.write(text).close();
 
-  if (!tree.root) throw new FileProblem("The file is empty.");
+  if (!tree.root) throw new FileProblem(FILE_PROBLEMS.empty);
   if (!expectedRoots.includes(tree.root.name)) {
-    throw new FileProblem(
-      "The file does not contain the metadata type that its name promises.",
-      tree.root.line,
-    );
+    throw new FileProblem(FILE_PROBLEMS.otherType, tree.root.line);
   }
   return tree.root;
 }
 
 function refuseUnsafeXml(parser: Parser): void {
   parser.on("error", () => {
-    throw new FileProblem("The XML is broken.", parser.line);
+    throw new FileProblem(FILE_PROBLEMS.brokenXml, parser.line);
   });
   parser.on("doctype", () => {
-    throw new FileProblem(
-      "The file has a DOCTYPE. Salesforce files do not need one, so it was not read.",
-      parser.line,
-    );
+    throw new FileProblem(FILE_PROBLEMS.doctype, parser.line);
   });
   parser.on("xmldecl", (declaration) => {
     if (declaration.encoding && !/^(utf-8|us-ascii)$/i.test(declaration.encoding)) {
-      throw new FileProblem("The file declares an encoding other than UTF-8.", 1);
+      throw new FileProblem(FILE_PROBLEMS.otherEncoding, 1);
     }
   });
 }
@@ -66,7 +61,7 @@ function collectTree(parser: Parser): { root?: XmlNode } {
   parser.on("opentag", (tag) => {
     nodeCount += 1;
     if (nodeCount > MAX_NODES || openNodes.length >= MAX_DEPTH) {
-      throw new FileProblem("The XML has too many elements or levels.", parser.line);
+      throw new FileProblem(FILE_PROBLEMS.tooManyElements, parser.line);
     }
     const node: XmlNode = { name: tag.local, line: tagLine, text: "", children: [] };
     const parent = openNodes.at(-1);
@@ -105,5 +100,5 @@ export function booleanOf(node: XmlNode): boolean {
   const text = node.text.trim().toLowerCase();
   if (text === "true" || text === "1") return true;
   if (text === "false" || text === "0") return false;
-  throw new FileProblem("A value that must be true or false is something else.", node.line);
+  throw new FileProblem(FILE_PROBLEMS.notTrueOrFalse, node.line);
 }

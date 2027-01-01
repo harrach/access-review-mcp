@@ -1,5 +1,5 @@
+import { SESSION } from "../../settings/rules/session.js";
 import { type Finding, finding } from "../finding.js";
-import { SESSION } from "../settings/session.js";
 import type { Giver } from "./grant-findings.js";
 
 const { rules, messages } = SESSION;

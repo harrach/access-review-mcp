@@ -1,6 +1,6 @@
 import type { Problem } from "../load/read-files.js";
 import { type Finding, finding } from "../rules/finding.js";
-import { CHECKS } from "../rules/settings/checks.js";
+import { CHECKS } from "../settings/rules/checks.js";
 import { fill } from "../text/fill.js";
 import { quotePath } from "../text/sanitize.js";
 

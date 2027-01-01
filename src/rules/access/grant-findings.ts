@@ -1,13 +1,13 @@
 import { describeGrants } from "../../access/describe-grants.js";
 import type { Grant } from "../../metadata/grant.js";
 import { nameKey, objectOfField } from "../../metadata/names.js";
+import type { Rule } from "../../settings/rules/section.js";
 import { compareText } from "../../text/compare.js";
 import { fill } from "../../text/fill.js";
 import { RULES, type RuleId } from "../catalog.js";
 import { type Finding, finding } from "../finding.js";
 import { meaningOf } from "../permissions.js";
 import type { WhySensitive } from "../sensitive.js";
-import type { Rule } from "../settings/section.js";
 
 /** Why somebody gets a right, when the file with the right itself does not explain it. */
 export interface Cause {

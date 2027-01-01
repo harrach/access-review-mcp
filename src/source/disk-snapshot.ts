@@ -1,9 +1,10 @@
 import { readlink } from "node:fs/promises";
 import { join } from "node:path";
+import { FILE_PROBLEMS } from "../settings/texts/file-problems.js";
 import { FileProblem } from "./errors.js";
 import type { Git } from "./git.js";
 import { readInside } from "./read-inside.js";
-import { checkTotalBytes, LINK_REASON, MAX_RAW_FILE_BYTES } from "./read-limits.js";
+import { checkTotalBytes, MAX_RAW_FILE_BYTES } from "./read-limits.js";
 import { type Content, entriesByPath, type Snapshot, type TreeEntry } from "./snapshot.js";
 
 const PARALLEL_READS = 16;
@@ -28,7 +29,7 @@ export class DiskSnapshot implements Snapshot {
   read(paths: readonly string[]): Promise<Map<string, Content>> {
     return this.load(paths, async (path) => {
       // Git may write a link as a normal file with the target as its text, for example on Windows.
-      if (this.entries.get(path)?.type === "link") return new FileProblem(LINK_REASON);
+      if (this.entries.get(path)?.type === "link") return new FileProblem(FILE_PROBLEMS.link);
       return readInside(this.root, path, this.maxFileBytes);
     });
   }

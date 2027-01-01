@@ -1,8 +1,8 @@
 import type { ApexClass, ApexFile } from "../metadata/apex.js";
 import { nameKey } from "../metadata/names.js";
+import { APEX, SAFE_DEFAULT_VERSION } from "../settings/rules/apex.js";
 import { fill } from "../text/fill.js";
 import { type Finding, finding } from "./finding.js";
-import { APEX, SAFE_DEFAULT_VERSION } from "./settings/apex.js";
 
 const { rules, messages } = APEX;
 

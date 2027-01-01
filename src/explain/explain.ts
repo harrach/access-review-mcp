@@ -4,8 +4,10 @@ import { fieldsIn, loadClassifiedFields } from "../load/classified-fields.js";
 import { accessFiles } from "../metadata/classify.js";
 import { nameKey } from "../metadata/names.js";
 import { sensitiveFieldTest } from "../rules/sensitive.js";
+import { EXPLANATION } from "../settings/texts/explanation.js";
 import type { Snapshot } from "../source/snapshot.js";
 import { compareText } from "../text/compare.js";
+import { fill } from "../text/fill.js";
 import { cleanPath, quotePath } from "../text/sanitize.js";
 import { fieldsOfObject, objectAccess, otherAccess, systemPermissions } from "./describe-access.js";
 import { describeComponent } from "./describe-component.js";
@@ -59,11 +61,11 @@ export async function explain(
     muted: about.muted,
     notShown: objects.notShown + objectFields.notShown + others.notShown,
     notes: [
-      ...(broken ? ["The settings file is not valid. The default settings were used."] : []),
+      ...(broken ? [EXPLANATION.projectSettingsBroken] : []),
       ...notes,
       ...unreadFileNotes(access, usedFiles),
-      ...classified.problems.map(
-        ({ file }) => `${quotePath(file)} could not be read, so its data classification is not known.`,
+      ...classified.problems.map(({ file }) =>
+        fill(EXPLANATION.unreadClassification, { file: quotePath(file) }),
       ),
       ...allRecordsNotes(permissions),
     ].sort(compareText),
@@ -73,23 +75,13 @@ export async function explain(
 function unreadFileNotes(access: LoadedAccess, usedFiles: ReadonlySet<string>): string[] {
   return problemsIn(access)
     .filter(({ file }) => usedFiles.has(file))
-    .map(
-      ({ file, reason }) => `${quotePath(file)} could not be read, so this answer is not complete. ${reason}`,
-    );
+    .map(({ file, reason }) => fill(EXPLANATION.unreadFile, { file: quotePath(file), problem: reason }));
 }
 
 /** The list of objects alone would make these two permissions look harmless. */
 function allRecordsNotes(permissions: readonly ExplainedPermission[]): string[] {
   const names = new Set(permissions.map(({ name }) => nameKey(name)));
-  if (names.has("modifyalldata")) {
-    return [
-      "ModifyAllData gives full access to the records of all objects, also of objects that are not in this list.",
-    ];
-  }
-  if (names.has("viewalldata")) {
-    return [
-      "ViewAllData gives read access to the records of all objects, also of objects that are not in this list.",
-    ];
-  }
+  if (names.has("modifyalldata")) return [EXPLANATION.modifyAllData];
+  if (names.has("viewalldata")) return [EXPLANATION.viewAllData];
   return [];
 }
