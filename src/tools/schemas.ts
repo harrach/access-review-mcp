@@ -1,16 +1,16 @@
 import * as z from "zod/v4";
-import type { Comparison } from "../project.js";
-import { VERDICTS } from "../report/verdict.js";
-import { SEVERITIES } from "../rules/catalog.js";
-import { UserError } from "../source/errors.js";
+import { VERDICTS } from "../rules/verdict.js";
+import { SEVERITIES } from "../settings/rules/section.js";
+import { DATA_NOTICE, LIMITS } from "../settings/texts/limits.js";
 
-const ref = z.string().min(1).max(200);
+export const refSchema = z.string().min(1).max(200);
 
+/** Input of the tools that compare two states. */
 export const compareInput = {
-  base: ref
+  base: refSchema
     .optional()
     .describe("Git branch, tag or commit to compare with, for example origin/main. Default: HEAD."),
-  head: ref
+  head: refSchema
     .optional()
     .describe(
       "Git branch, tag or commit to review. Default: the files on disk, with changes that are not committed.",
@@ -51,29 +51,10 @@ export const notCheckedSchema = z
     "Changed files that also decide access, but that this server does not read. Review them by hand.",
   );
 
-export const READ_ONLY = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-} as const;
+/** At the end of every output, so that no tool can forget it. */
+export const adviceSchema = {
+  limits: z.array(z.string()),
+  notice: z.string(),
+};
 
-export function comparedOf({ base, head, fromSplit }: Comparison): z.output<typeof comparedSchema> {
-  return { base, head, fromSplit };
-}
-
-export interface ToolFailure {
-  [key: string]: unknown;
-  content: Array<{ type: "text"; text: string }>;
-  isError: true;
-}
-
-/** Errors that we wrote are shown. All others can contain paths or file text, so they go to the log only. */
-export function failure(error: unknown): ToolFailure {
-  const isOurs = error instanceof UserError;
-  if (!isOurs) console.error("Unexpected error:", error);
-  const text = isOurs
-    ? error.message
-    : "The review failed because of an unexpected error. See the log of the server.";
-  return { content: [{ type: "text", text }], isError: true };
-}
+export const ADVICE = { limits: [...LIMITS], notice: DATA_NOTICE };

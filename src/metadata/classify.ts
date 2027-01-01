@@ -1,3 +1,5 @@
+import { NOT_CHECKED_TYPES } from "../settings/texts/names.js";
+
 export type FileKind =
   | "permissionSet"
   | "permissionSetPart"
@@ -20,14 +22,19 @@ export interface AccessFile {
   folder: string;
 }
 
-const BY_SUFFIX: Readonly<Record<string, FileKind>> = {
-  permissionset: "permissionSet",
-  mutingpermissionset: "mutingPermissionSet",
-  permissionsetgroup: "permissionSetGroup",
-  profile: "profile",
-  sharingrules: "sharingRules",
-  object: "object",
-};
+const META_ENDING = "-meta.xml";
+const APEX_ENDING = ".cls";
+
+const KIND_BY_SUFFIX: ReadonlyMap<string, FileKind> = new Map(
+  Object.entries({
+    permissionset: "permissionSet",
+    mutingpermissionset: "mutingPermissionSet",
+    permissionsetgroup: "permissionSetGroup",
+    profile: "profile",
+    sharingrules: "sharingRules",
+    object: "object",
+  }),
+);
 
 export const SHARING_RULE_TAGS = [
   "sharingCriteriaRules",
@@ -36,26 +43,116 @@ export const SHARING_RULE_TAGS = [
   "sharingTerritoryRules",
 ] as const;
 
-/** Files that also decide who sees what, but that this version does not read. */
-const NOT_CHECKED_BY_SUFFIX: Readonly<Record<string, string>> = {
-  sharingset: "Sharing set",
-  useraccesspolicy: "User access policy",
-  network: "Experience Cloud site",
-  site: "Site",
-  group: "Public group",
-  role: "Role",
-  queue: "Queue",
-  delegategroup: "Delegated administration group",
-  connectedapp: "Connected app",
-  accountrelationshipsharerule: "Account relationship share rule",
-  profilepasswordpolicy: "Profile password policy",
-  profilesessionsetting: "Profile session setting",
-};
+const NOT_CHECKED_BY_ENDING = namesByKey(NOT_CHECKED_TYPES.byEnding);
+const NOT_CHECKED_RULE_BY_FOLDER = namesByKey(NOT_CHECKED_TYPES.ruleByFolder);
+const NOT_CHECKED_SETTINGS = namesByKey(NOT_CHECKED_TYPES.bySettingsFile);
+
+/** With a map, a file name such as "constructor" cannot match a built-in property. */
+function namesByKey(names: Readonly<Record<string, string>>): ReadonlyMap<string, string> {
+  return new Map(Object.entries(names));
+}
 
 /** Folders of a split permission set that say what a user sees in the menu, not what a user may open. */
 const DISPLAY_ONLY_FOLDERS = new Set(["applicationvisibilities", "recordtypevisibilities", "tabsettings"]);
 
 const SKIPPED_FOLDERS = new Set(["node_modules", ".git", ".sf", ".sfdx"]);
+
+/** All files of the kinds that we read. */
+export function accessFiles(paths: Iterable<string>): AccessFile[] {
+  return [...paths].flatMap((path) => classify(path) ?? []);
+}
+
+export function filesOfKind(files: readonly AccessFile[], ...kinds: readonly FileKind[]): AccessFile[] {
+  return files.filter(({ kind }) => kinds.includes(kind));
+}
+
+/** Decide from the path alone what a file is. Returns undefined for files we do not need. */
+export function classify(path: string): AccessFile | undefined {
+  const { folders, file } = splitPath(path);
+  if (isSkipped(folders)) return undefined;
+  const found = classifyApex(file) ?? classifyMetadata(folders, file);
+  if (!found) return undefined;
+  return { path, kind: found.kind, name: decodeName(found.name), folder: folders.at(-1) ?? "" };
+}
+
+/** The kind of an access file that this version does not read, or undefined. */
+export function notCheckedType(path: string): string | undefined {
+  const { folders, file } = splitPath(path);
+  if (isSkipped(folders)) return undefined;
+  const lower = file.toLowerCase();
+  if (/^destructivechanges(pre|post)?\.xml$/.test(lower)) return NOT_CHECKED_TYPES.deletionManifest;
+  const stem = withoutEnding(lower, META_ENDING);
+  const suffix = stem.slice(stem.lastIndexOf(".") + 1);
+  if (suffix === "rule") return NOT_CHECKED_RULE_BY_FOLDER.get((folders.at(-1) ?? "").toLowerCase());
+  return NOT_CHECKED_SETTINGS.get(stem) ?? NOT_CHECKED_BY_ENDING.get(suffix);
+}
+
+type KindAndName = Pick<AccessFile, "kind" | "name">;
+
+function classifyApex(file: string): KindAndName | undefined {
+  if (hasEnding(file, APEX_ENDING)) return { kind: "apexClass", name: withoutEnding(file, APEX_ENDING) };
+  const metaEnding = `${APEX_ENDING}${META_ENDING}`;
+  if (hasEnding(file, metaEnding)) return { kind: "apexMeta", name: withoutEnding(file, metaEnding) };
+  return undefined;
+}
+
+function classifyMetadata(folders: readonly string[], file: string): KindAndName | undefined {
+  const stem = withoutEnding(file, META_ENDING);
+  const dot = stem.lastIndexOf(".");
+  if (dot <= 0) return undefined;
+  const name = stem.slice(0, dot);
+  const suffix = stem.slice(dot + 1).toLowerCase();
+
+  const kind = KIND_BY_SUFFIX.get(suffix);
+  if (kind) return { kind, name };
+  return hasEnding(file, META_ENDING) ? classifyPart(folders, name, suffix) : undefined;
+}
+
+/** In the source format, one component can be split into many files. Then the folders decide. */
+function classifyPart(folders: readonly string[], name: string, suffix: string): KindAndName | undefined {
+  const folder = folders.at(-1) ?? "";
+  const above = folders.at(-2) ?? "";
+  if (suffix === "field" && folder.toLowerCase() === "fields" && above) {
+    return { kind: "field", name: `${above}.${name}` };
+  }
+  if (SHARING_RULE_TAGS.some((tag) => tag === folder) && above) {
+    return { kind: "sharingRulePart", name: above };
+  }
+  const permissionSet = permissionSetOfPart(folders, name);
+  return permissionSet === undefined ? undefined : { kind: "permissionSetPart", name: permissionSet };
+}
+
+/**
+ * Split permission sets: <Name>/<Name>.classAccesses-meta.xml, <Name>/objectSettings/<Object>... or,
+ * in the older form, <Name>/fieldPermissions/<Field>...
+ */
+function permissionSetOfPart(folders: readonly string[], name: string): string | undefined {
+  const root = folders.findIndex((folder) => folder.toLowerCase() === "permissionsets");
+  if (root < 0) return undefined;
+  const inside = folders.slice(root + 1);
+  const folder = inside.at(-1);
+  if (folder === undefined || DISPLAY_ONLY_FOLDERS.has(folder.toLowerCase())) return undefined;
+  const isInOwnFolder = folder.toLowerCase() === name.toLowerCase();
+  return isInOwnFolder ? folder : (inside.at(-2) ?? folder);
+}
+
+function splitPath(path: string): { folders: string[]; file: string } {
+  const folders = path.split("/");
+  const file = folders.pop() ?? "";
+  return { folders, file };
+}
+
+function isSkipped(folders: readonly string[]): boolean {
+  return folders.some((folder) => SKIPPED_FOLDERS.has(folder));
+}
+
+function hasEnding(file: string, ending: string): boolean {
+  return file.toLowerCase().endsWith(ending);
+}
+
+function withoutEnding(file: string, ending: string): string {
+  return hasEnding(file, ending) ? file.slice(0, -ending.length) : file;
+}
 
 /** Salesforce writes some characters of a name as %XX in the file name. */
 function decodeName(name: string): string {
@@ -64,68 +161,4 @@ function decodeName(name: string): string {
   } catch {
     return name;
   }
-}
-
-function skipped(folders: readonly string[]): boolean {
-  return folders.some((folder) => SKIPPED_FOLDERS.has(folder));
-}
-
-/** Decide from the path alone what a file is. Returns undefined for files we do not need. */
-export function classify(path: string): AccessFile | undefined {
-  const segments = path.split("/");
-  const file = segments.pop() ?? "";
-  if (skipped(segments)) return undefined;
-  const lower = file.toLowerCase();
-  const folder = segments.at(-1) ?? "";
-  const above = segments.at(-2) ?? "";
-  const make = (kind: FileKind, name: string): AccessFile => ({ path, kind, name: decodeName(name), folder });
-
-  if (lower.endsWith(".cls")) return make("apexClass", file.slice(0, -4));
-  if (lower.endsWith(".cls-meta.xml")) return make("apexMeta", file.slice(0, -13));
-
-  const isMeta = lower.endsWith("-meta.xml");
-  const stem = isMeta ? file.slice(0, -9) : file;
-  const dot = stem.lastIndexOf(".");
-  if (dot <= 0) return undefined;
-  const suffix = stem.slice(dot + 1).toLowerCase();
-  const name = stem.slice(0, dot);
-
-  const kind = BY_SUFFIX[suffix];
-  if (kind) return make(kind, name);
-
-  if (!isMeta) return undefined;
-  if (suffix === "field" && folder.toLowerCase() === "fields" && above)
-    return make("field", `${above}.${name}`);
-
-  if (SHARING_RULE_TAGS.some((tag) => tag === folder) && above) return make("sharingRulePart", above);
-
-  // Split permission sets: <Name>/<Name>.classAccesses-meta.xml, <Name>/objectSettings/<Object>... or,
-  // in the older form, <Name>/fieldPermissions/<Field>...
-  const inPermissionSets = segments.findIndex((segment) => segment.toLowerCase() === "permissionsets");
-  if (inPermissionSets >= 0 && segments.length > inPermissionSets + 1) {
-    if (DISPLAY_ONLY_FOLDERS.has(folder.toLowerCase())) return undefined;
-    const isTopLevel = folder.toLowerCase() === name.toLowerCase();
-    const owner = isTopLevel ? folder : segments.length > inPermissionSets + 2 ? above : folder;
-    return make("permissionSetPart", owner);
-  }
-  return undefined;
-}
-
-/** The kind of an access file that this version does not read, or undefined. */
-export function notCheckedType(path: string): string | undefined {
-  const segments = path.split("/");
-  const file = (segments.pop() ?? "").toLowerCase();
-  if (skipped(segments)) return undefined;
-  if (/^destructivechanges(pre|post)?\.xml$/.test(file)) return "Deletion manifest";
-  const stem = file.endsWith("-meta.xml") ? file.slice(0, -9) : file;
-  const suffix = stem.slice(stem.lastIndexOf(".") + 1);
-  if (suffix === "rule") {
-    const folder = (segments.at(-1) ?? "").toLowerCase();
-    if (folder === "restrictionrules") return "Restriction rule";
-    if (folder === "fieldrestrictionrules") return "Field restriction rule";
-    return undefined;
-  }
-  if (stem === "sharing.settings") return "Sharing settings";
-  if (stem === "security.settings") return "Security settings";
-  return NOT_CHECKED_BY_SUFFIX[suffix];
 }

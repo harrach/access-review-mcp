@@ -1,4 +1,6 @@
-import { booleanOf, childNamed, childrenNamed, childText, FileProblem, type XmlNode } from "../source/xml.js";
+import { FILE_PROBLEMS } from "../settings/texts/file-problems.js";
+import { FileProblem } from "../source/errors.js";
+import { booleanOf, childNamed, childrenNamed, childText, type XmlNode } from "../source/xml.js";
 import { SHARING_RULE_TAGS } from "./classify.js";
 
 export type SharingRuleType = (typeof SHARING_RULE_TAGS)[number];
@@ -54,7 +56,7 @@ function audience(node: XmlNode | undefined): string[] {
 function readRule(object: string, type: SharingRuleType, node: XmlNode, file: string): SharingRule {
   const name = childText(node, "fullName");
   const access = childNamed(node, "accessLevel");
-  if (!name || !access) throw new FileProblem("A sharing rule has no name or no access level.", node.line);
+  if (!name || !access) throw new FileProblem(FILE_PROBLEMS.incompleteSharingRule, node.line);
   const settings = childNamed(node, "accountSettings");
   return {
     key: `${object}|${type}|${name}`.toLowerCase(),

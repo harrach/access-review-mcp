@@ -1,9 +1,12 @@
 import { realpath, stat } from "node:fs/promises";
-import { DEFAULT_MAX_FILE_MB } from "./config.js";
-import { cleanName } from "./report/sanitize.js";
+import { DEFAULT_MAX_FILE_BYTES } from "./config.js";
+import { NAMES } from "./settings/texts/names.js";
+import { CommitSnapshot } from "./source/commit-snapshot.js";
+import { DiskSnapshot } from "./source/disk-snapshot.js";
 import { UserError } from "./source/errors.js";
 import { checkRef, Git } from "./source/git.js";
-import { CommitSnapshot, DiskSnapshot, type Snapshot } from "./source/snapshot.js";
+import type { Snapshot } from "./source/snapshot.js";
+import { cleanName } from "./text/sanitize.js";
 
 export interface State {
   /** The ref that the caller asked for, or "files on disk". */
@@ -12,17 +15,24 @@ export interface State {
   commit: string | null;
 }
 
-export interface Comparison {
-  before: Snapshot;
-  after: Snapshot;
+export interface ProjectState {
+  snapshot: Snapshot;
+  state: State;
+}
+
+/** The two states of a comparison, without their files. */
+export interface ComparedStates {
   base: State;
   head: State;
   /** True when the base is the commit where the two lines of work split. */
   fromSplit: boolean;
 }
 
-const ON_DISK = "files on disk";
-const START_LIMIT = DEFAULT_MAX_FILE_MB * 1024 * 1024;
+export interface Comparison {
+  before: Snapshot;
+  after: Snapshot;
+  compared: ComparedStates;
+}
 
 /** The one project folder of this server. It is set at the start, and no tool can change it. */
 export class Project {
@@ -32,47 +42,51 @@ export class Project {
   ) {}
 
   static async open(folder: string): Promise<Project> {
-    let root: string;
-    try {
-      root = await realpath(folder);
-      if (!(await stat(root)).isDirectory()) throw new Error("not a folder");
-    } catch {
-      throw new UserError("The project folder does not exist.");
-    }
+    const root = await realFolder(folder);
     const git = new Git(root);
     await git.checkRepository();
     return new Project(root, git);
   }
 
+  /** Without a head, compare with the files on disk. */
   async compare(baseRef = "HEAD", headRef?: string, exactBase = false): Promise<Comparison> {
     checkRef(baseRef);
     if (headRef !== undefined) checkRef(headRef);
     const [base, head] = await Promise.all([this.git.commit(baseRef), this.git.commit(headRef ?? "HEAD")]);
     const start = exactBase ? base : await this.git.mergeBase(base, head);
     const [before, after] = await Promise.all([
-      CommitSnapshot.open(this.git, start, START_LIMIT),
-      headRef === undefined ? this.disk() : CommitSnapshot.open(this.git, head, START_LIMIT),
+      this.atCommit(baseRef, start),
+      headRef === undefined ? this.onDisk() : this.atCommit(headRef, head),
     ]);
     return {
-      before,
-      after,
-      base: { name: cleanName(baseRef), commit: start },
-      head:
-        headRef === undefined ? { name: ON_DISK, commit: null } : { name: cleanName(headRef), commit: head },
-      fromSplit: start !== base,
+      before: before.snapshot,
+      after: after.snapshot,
+      compared: { base: before.state, head: after.state, fromSplit: start !== base },
     };
   }
 
-  async at(ref?: string): Promise<{ snapshot: Snapshot; state: State }> {
-    if (ref === undefined) return { snapshot: await this.disk(), state: { name: ON_DISK, commit: null } };
-    const commit = await this.git.commit(ref);
-    return {
-      snapshot: await CommitSnapshot.open(this.git, commit, START_LIMIT),
-      state: { name: cleanName(ref), commit },
-    };
+  /** Without a ref, use the files on disk. */
+  async at(ref?: string): Promise<ProjectState> {
+    return ref === undefined ? this.onDisk() : this.atCommit(ref, await this.git.commit(ref));
   }
 
-  private disk(): Promise<Snapshot> {
-    return DiskSnapshot.open(this.git, this.root, START_LIMIT);
+  private async atCommit(ref: string, commit: string): Promise<ProjectState> {
+    const snapshot = await CommitSnapshot.open(this.git, commit, DEFAULT_MAX_FILE_BYTES);
+    return { snapshot, state: { name: cleanName(ref), commit } };
   }
+
+  private async onDisk(): Promise<ProjectState> {
+    const snapshot = await DiskSnapshot.open(this.git, this.root, DEFAULT_MAX_FILE_BYTES);
+    return { snapshot, state: { name: NAMES.filesOnDisk, commit: null } };
+  }
+}
+
+async function realFolder(folder: string): Promise<string> {
+  try {
+    const root = await realpath(folder);
+    if ((await stat(root)).isDirectory()) return root;
+  } catch {
+    // The same answer as for a file: there is no such folder.
+  }
+  throw new UserError("The project folder does not exist.");
 }

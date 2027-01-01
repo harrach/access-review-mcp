@@ -1,21 +1,24 @@
+import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import type { Comparison } from "../project.js";
-import { DATA_NOTICE, LIMITS } from "../report/limits.js";
-import type { Review } from "../review.js";
-import { RULE_IDS, SEVERITIES, type Severity } from "../rules/catalog.js";
+import type { ComparedStates, Project } from "../project.js";
+import { type Review, review } from "../review/review.js";
+import { RULE_IDS } from "../rules/catalog.js";
+import { SEVERITIES, type Severity } from "../settings/rules/section.js";
+import { answer, READ_ONLY } from "./answer.js";
 import {
-  comparedOf,
+  ADVICE,
+  adviceSchema,
   comparedSchema,
   compareInput,
   countsSchema,
   notCheckedSchema,
   severitySchema,
   verdictSchema,
-} from "./shared.js";
+} from "./schemas.js";
 
 const DEFAULT_LIMIT = 100;
 
-export const reviewInput = z.object({
+const inputSchema = z.object({
   ...compareInput,
   minSeverity: severitySchema
     .optional()
@@ -44,7 +47,7 @@ const findingSchema = z.object({
   fix: z.string(),
 });
 
-export const reviewOutput = z.object({
+const outputSchema = z.object({
   verdict: verdictSchema,
   compared: comparedSchema,
   changedFiles: z.number(),
@@ -54,32 +57,55 @@ export const reviewOutput = z.object({
   removedAccess: z.number().describe("Number of rights that are clearly taken away. They are not findings."),
   notChecked: notCheckedSchema,
   notes: z.array(z.string()),
-  limits: z.array(z.string()),
-  notice: z.string(),
+  ...adviceSchema,
 });
 
-export type ReviewOutput = z.output<typeof reviewOutput>;
+type Output = z.output<typeof outputSchema>;
 
-export function reviewResult(
-  comparison: Comparison,
+interface ListOptions {
+  minSeverity: Severity | undefined;
+  limit: number | undefined;
+}
+
+export function registerReviewTool(server: McpServer, project: Project): void {
+  server.registerTool(
+    "review_access_changes",
+    {
+      title: "Review access changes",
+      description:
+        "Compare two Git states of the Salesforce project and list who gains access to what: permission sets, groups, muting, profiles, sharing rules, default access and Apex sharing. Each finding has a severity, file, line, reason and fix. Read-only and local.",
+      inputSchema,
+      outputSchema,
+      annotations: READ_ONLY,
+    },
+    ({ base, head, exactBase, minSeverity, limit }) =>
+      answer(async () => {
+        const { before, after, compared } = await project.compare(base, head, exactBase);
+        return { output: outputOf(compared, await review(before, after), { minSeverity, limit }) };
+      }),
+  );
+}
+
+/** The options shorten only the list of findings, never the verdict or the counts. */
+function outputOf(
+  compared: ComparedStates,
   review: Review,
-  options: { minSeverity?: Severity | undefined; limit?: number | undefined },
-): ReviewOutput {
-  const lowest = SEVERITIES.indexOf(options.minSeverity ?? "info");
-  const shown = review.findings
-    .filter((finding) => SEVERITIES.indexOf(finding.severity) <= lowest)
-    .slice(0, options.limit ?? DEFAULT_LIMIT);
+  { minSeverity = "info", limit = DEFAULT_LIMIT }: ListOptions,
+): Output {
+  const lowest = SEVERITIES.indexOf(minSeverity);
+  const findings = review.findings
+    .filter(({ severity }) => SEVERITIES.indexOf(severity) <= lowest)
+    .slice(0, limit);
   return {
     verdict: review.verdict,
-    compared: comparedOf(comparison),
+    compared,
     changedFiles: review.changedFiles,
     counts: review.counts,
-    findings: shown,
-    findingsNotShown: review.findings.length - shown.length,
+    findings,
+    findingsNotShown: review.findings.length - findings.length,
     removedAccess: review.removedAccess,
     notChecked: review.notChecked,
     notes: review.notes,
-    limits: [...LIMITS],
-    notice: DATA_NOTICE,
+    ...ADVICE,
   };
 }

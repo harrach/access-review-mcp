@@ -3,7 +3,7 @@ import { Client, type ClientOptions } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createExampleRepository } from "../../examples/nonprofit.mjs";
-import { LIMITS } from "../../src/report/limits.js";
+import { LIMITS } from "../../src/settings/texts/limits.js";
 
 export const SERVER = "dist/index.js";
 const CHANGE = { base: "main", head: "feature/kitchen-team" };

@@ -1,110 +1,122 @@
-import type { Comparison, State } from "../project.js";
-import type { Review } from "../review.js";
-import type { Finding, Severity } from "../rules/catalog.js";
-import { LIMITS } from "./limits.js";
-import { code } from "./sanitize.js";
-import type { Verdict } from "./verdict.js";
+import type { ComparedStates, State } from "../project.js";
+import type { Review } from "../review/review.js";
+import type { Finding } from "../rules/finding.js";
+import type { Counts } from "../rules/verdict.js";
+import { SEVERITIES, type Severity } from "../settings/rules/section.js";
+import { LIMITS } from "../settings/texts/limits.js";
+import { NAMES } from "../settings/texts/names.js";
+import { REPORT } from "../settings/texts/report.js";
+import { fill } from "../text/fill.js";
+import { code } from "../text/sanitize.js";
 
-const MAX_LISTED = 25;
-const MAX_FILES_LISTED = 15;
+const MAX_FINDINGS = 25;
+const MAX_LINES = 15;
 
-const VERDICT_TEXT: Readonly<Record<Verdict, string>> = {
-  "no-go": "At least one finding is critical. Do not release this change before it is fixed.",
-  "go with fixes": "Fix or confirm the findings below, then release.",
-  go: "No finding blocks the release.",
-};
+const TYPE_NAMES: Readonly<Record<string, string>> = NAMES.componentTypes;
 
-const TYPE_LABEL: Readonly<Record<string, string>> = {
-  PermissionSet: "Permission set",
-  PermissionSetGroup: "Permission set group",
-  Profile: "Profile",
-  CustomObject: "Object",
-  SharingRule: "Sharing rule",
-  ApexClass: "Apex class",
-  File: "File",
-};
+const LISTED_SEVERITIES: ReadonlySet<Severity> = new Set(["critical", "high", "medium"]);
+
+/** A short report for people. It lists what can stop the release, and only counts the rest. */
+export function releaseReport(compared: ComparedStates, review: Review): string {
+  const important = review.findings.filter(({ severity }) => LISTED_SEVERITIES.has(severity));
+  const listed = important.slice(0, MAX_FINDINGS).map((finding, index) => ({
+    isCritical: finding.severity === "critical",
+    text: describeFinding(finding, index + 1),
+  }));
+  const textsOf = (findings: typeof listed) => findings.map(({ text }) => text);
+
+  return [
+    `# ${fill(REPORT.title, { verdict: REPORT.verdictNames[review.verdict] })}`,
+    verdictText(review),
+    `${describeComparison(compared)} ${fill(REPORT.changedFiles, { count: String(review.changedFiles) })}`,
+    countsTable(review.counts),
+    ...section(REPORT.headings.stopsRelease, textsOf(listed.filter(({ isCritical }) => isCritical))),
+    ...section(REPORT.headings.fixOrConfirm, textsOf(listed.filter(({ isCritical }) => !isCritical))),
+    ...notListedText(important.length - listed.length, review.counts),
+    ...section(
+      REPORT.headings.notChecked,
+      shortBulletList(review.notChecked.map(({ type, file }) => `${type}: ${code(file)}`)),
+    ),
+    ...section(REPORT.headings.notes, shortBulletList(review.notes)),
+    ...section(REPORT.headings.limits, LIMITS.map(bullet)),
+  ].join("\n\n");
+}
+
+function verdictText({ verdict, notChecked }: Review): string {
+  const meaning = REPORT.verdictMeanings[verdict];
+  return notChecked.length > 0 ? `${meaning} ${REPORT.someNotChecked}` : meaning;
+}
+
+function describeComparison({ base, head, fromSplit }: ComparedStates): string {
+  const text = fromSplit ? REPORT.comparedWithStart : REPORT.compared;
+  return fill(text, { head: describeState(head), base: describeState(base) });
+}
 
 function describeState({ name, commit }: State): string {
   return commit === null ? name : `${code(name)} (${commit.slice(0, 7)})`;
 }
 
-function describeFinding(finding: Finding, number: number): string {
-  const more = finding.accessCount - finding.access.length;
-  const access = `${finding.access.map(code).join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
-  const type = TYPE_LABEL[finding.grantedBy.type] ?? finding.grantedBy.type;
-  const place = finding.line === null ? finding.file : `${finding.file}:${finding.line}`;
-  const lines = [
-    `${number}. **${finding.severity} ${finding.rule}** ${type} ${code(finding.grantedBy.name)}: ${access}`,
-    `   - Where: ${code(place)}`,
-    `   - Why: ${finding.reason}`,
-    `   - Fix: ${finding.fix}`,
-  ];
-  if (finding.alsoThrough.length > 0)
-    lines.push(`   - Also through: ${finding.alsoThrough.map(code).join(", ")}`);
-  return lines.join("\n");
+function countsTable(counts: Counts): string {
+  return [
+    tableRow(SEVERITIES.map((severity) => REPORT.severityColumns[severity])),
+    tableRow(SEVERITIES.map(() => "---")),
+    tableRow(SEVERITIES.map((severity) => String(counts[severity]))),
+  ].join("\n");
 }
 
+function tableRow(cells: readonly string[]): string {
+  return `| ${cells.join(" | ")} |`;
+}
+
+function describeFinding(finding: Finding, number: number): string {
+  const { severity, rule, grantedBy, file, line, reason, fix, alsoThrough } = finding;
+  const notShown = finding.accessCount - finding.access.length;
+  const shown = codeList(finding.access);
+  const access =
+    notShown > 0 ? fill(REPORT.shortenedAccess, { access: shown, count: String(notShown) }) : shown;
+  const type = TYPE_NAMES[grantedBy.type] ?? grantedBy.type;
+  const place = line === null ? file : `${file}:${line}`;
+  return [
+    `${number}. **${REPORT.severityNames[severity]} ${rule}** ${type} ${code(grantedBy.name)}: ${access}`,
+    detail(fill(REPORT.finding.where, { place: code(place) })),
+    detail(fill(REPORT.finding.why, { reason })),
+    detail(fill(REPORT.finding.fix, { fix })),
+    ...(alsoThrough.length > 0
+      ? [detail(fill(REPORT.finding.alsoThrough, { groups: codeList(alsoThrough) }))]
+      : []),
+  ].join("\n");
+}
+
+/** A line below a finding. */
+function detail(text: string): string {
+  return `   ${bullet(text)}`;
+}
+
+/** Say how many findings the report leaves out. */
+function notListedText(moreImportant: number, { low, info }: Counts): string[] {
+  const sentences = [
+    ...(moreImportant > 0 ? [fill(REPORT.importantNotListed, { count: String(moreImportant) })] : []),
+    ...(low + info > 0 ? [fill(REPORT.othersNotListed, { low: String(low), info: String(info) })] : []),
+  ];
+  if (sentences.length === 0) return [];
+  return [[...sentences, REPORT.seeAll].join(" ")];
+}
+
+/** A section without lines is left out. */
 function section(title: string, lines: readonly string[]): string[] {
   return lines.length > 0 ? [`## ${title}`, lines.join("\n")] : [];
 }
 
-/** A short report for people. It lists what can stop the release, and only counts the rest. */
-export function releaseReport({ base, head, fromSplit }: Comparison, review: Review): string {
-  const { counts, verdict } = review;
-  const blocking = review.findings.filter(({ severity }) => isBlocking(severity));
-  const listed = blocking.slice(0, MAX_LISTED);
-  const numbered = listed.map((finding, index) => ({ finding, text: describeFinding(finding, index + 1) }));
-  const textsOf = (test: (severity: Severity) => boolean) =>
-    numbered.filter(({ finding }) => test(finding.severity)).map(({ text }) => text);
-
-  const compared = `Compared ${describeState(head)} with ${describeState(base)}${fromSplit ? ", the commit where the branch started" : ""}.`;
-  const files = `${review.changedFiles} access ${review.changedFiles === 1 ? "file" : "files"} changed.`;
-  const rest = [
-    blocking.length > listed.length
-      ? `${blocking.length - listed.length} more critical, high or medium findings are not listed here.`
-      : "",
-    counts.low + counts.info > 0
-      ? `${counts.low} low and ${counts.info} info findings are not listed here.`
-      : "",
-  ].filter(Boolean);
-
-  return [
-    `# Access review: ${verdict}`,
-    `${VERDICT_TEXT[verdict]}${review.notChecked.length > 0 ? " Some changed files were not checked. Review them by hand." : ""}`,
-    `${compared} ${files}`,
-    [
-      "| Critical | High | Medium | Low | Info |",
-      "| --- | --- | --- | --- | --- |",
-      `| ${counts.critical} | ${counts.high} | ${counts.medium} | ${counts.low} | ${counts.info} |`,
-    ].join("\n"),
-    ...section(
-      "Stops the release",
-      textsOf((severity) => severity === "critical"),
-    ),
-    ...section(
-      "Fix or confirm",
-      textsOf((severity) => severity !== "critical"),
-    ),
-    ...(rest.length > 0 ? [`${rest.join(" ")} Use \`review_access_changes\` to see all of them.`] : []),
-    ...section("Not checked: review by hand", [
-      ...review.notChecked.slice(0, MAX_FILES_LISTED).map(({ type, file }) => `- ${type}: ${code(file)}`),
-      ...(review.notChecked.length > MAX_FILES_LISTED
-        ? [`- and ${review.notChecked.length - MAX_FILES_LISTED} more`]
-        : []),
-    ]),
-    ...section("Notes", [
-      ...review.notes.slice(0, MAX_FILES_LISTED).map((note) => `- ${note}`),
-      ...(review.notes.length > MAX_FILES_LISTED
-        ? [`- and ${review.notes.length - MAX_FILES_LISTED} more`]
-        : []),
-    ]),
-    ...section(
-      "Limits",
-      LIMITS.map((limit) => `- ${limit}`),
-    ),
-  ].join("\n\n");
+function shortBulletList(items: readonly string[]): string[] {
+  const notShown = items.length - MAX_LINES;
+  const lines = items.slice(0, MAX_LINES).map(bullet);
+  return notShown > 0 ? [...lines, bullet(fill(REPORT.shortenedList, { count: String(notShown) }))] : lines;
 }
 
-function isBlocking(severity: Severity): boolean {
-  return severity === "critical" || severity === "high" || severity === "medium";
+function bullet(text: string): string {
+  return `- ${text}`;
+}
+
+function codeList(texts: readonly string[]): string {
+  return texts.map(code).join(", ");
 }

@@ -1,4 +1,7 @@
-import { booleanOf, childrenNamed, FileProblem, type XmlNode } from "../source/xml.js";
+import { FILE_PROBLEMS } from "../settings/texts/file-problems.js";
+import { FileProblem } from "../source/errors.js";
+import { booleanOf, childrenNamed, type XmlNode } from "../source/xml.js";
+import { nameKey } from "./names.js";
 
 export interface Reference {
   name: string;
@@ -18,7 +21,7 @@ export interface PermissionSetGroup {
 function references(root: XmlNode, tag: string): Reference[] {
   return childrenNamed(root, tag).map((node) => {
     const name = node.text.trim();
-    if (!name) throw new FileProblem("The group contains an entry without a name.", node.line);
+    if (!name) throw new FileProblem(FILE_PROBLEMS.groupEntryWithoutName, node.line);
     return { name, line: node.line };
   });
 }
@@ -36,4 +39,15 @@ export function readGroup(name: string, file: string, root: XmlNode): Permission
     group.sessionBased = booleanOf(session);
   }
   return group;
+}
+
+/** The same group in two packages: assume the wider access of the two. */
+export function widerGroup(group: PermissionSetGroup, other: PermissionSetGroup): PermissionSetGroup {
+  const mutedByOther = new Set(other.mutingSets.map(({ name }) => nameKey(name)));
+  return {
+    ...group,
+    permissionSets: [...group.permissionSets, ...other.permissionSets],
+    mutingSets: group.mutingSets.filter(({ name }) => mutedByOther.has(nameKey(name))),
+    sessionBased: group.sessionBased && other.sessionBased,
+  };
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { covers, type Grant, type GrantKind, grantKey } from "../src/access/grants.js";
+import { covers } from "../src/access/covers.js";
 import { readApex } from "../src/metadata/apex.js";
 import { classify, notCheckedType } from "../src/metadata/classify.js";
+import { type Grant, type GrantKind, grantKey } from "../src/metadata/grant.js";
 import { compareDefault } from "../src/rules/owd.js";
 import { reviewFiles } from "./helpers/review.js";
 import {
@@ -258,6 +259,18 @@ describe("more access", () => {
     const [[rule, access = ""] = []] = await rulesOf({}, { [path.permissionSet("A")]: permissionSet(scope) });
     expect(rule).toBe("ACC-01");
     expect(access.replace("data space Donors: ", "").split(", ").sort()).toEqual(rights.split(", ").sort());
+  });
+
+  it("counts edit access to a field as read access, even when the file says something else", async () => {
+    const entry = el(
+      "fieldPermissions",
+      el("editable", "true"),
+      el("field", "Case.Color__c"),
+      el("readable", "false"),
+    );
+    expect(await rulesOf({}, { [path.permissionSet("A")]: permissionSet(entry) })).toEqual([
+      ["FLD-02", "Case.Color__c: read, edit"],
+    ]);
   });
 
   it("reads the classification of a field inside an object file", async () => {

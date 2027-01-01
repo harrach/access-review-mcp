@@ -1,6 +1,5 @@
-import type { TreeEntry } from "../../src/source/git.js";
-import type { Content, Snapshot } from "../../src/source/snapshot.js";
-import { FileProblem } from "../../src/source/xml.js";
+import { FileProblem } from "../../src/source/errors.js";
+import type { Content, Snapshot, TreeEntry } from "../../src/source/snapshot.js";
 
 export type Files = Readonly<Record<string, string>>;
 

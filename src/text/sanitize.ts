@@ -1,3 +1,5 @@
+import { NAMES } from "../settings/texts/names.js";
+
 /**
  * Text from the project is untrusted: it can hold instructions for the AI that reads our result,
  * or characters that hide or reorder text. Only names and paths ever leave the server, and every
@@ -27,17 +29,17 @@ function clean(text: string, max: number): string {
 
 /** A component name, API name or ref. */
 export function cleanName(text: string): string {
-  return clean(text, MAX_NAME) || "(no name)";
+  return clean(text, MAX_NAME) || NAMES.noName;
 }
 
 /** A file path inside the project. */
 export function cleanPath(path: string): string {
-  return clean(path, MAX_PATH) || "(no name)";
+  return clean(path, MAX_PATH) || NAMES.noName;
 }
 
 /** One line about access, for example "Donation__c: view all, modify all". */
 export function cleanAccess(text: string): string {
-  return clean(text, MAX_ACCESS) || "(no name)";
+  return clean(text, MAX_ACCESS) || NAMES.noName;
 }
 
 /** Put already cleaned text in a Markdown code span. Backticks cannot occur in it. */

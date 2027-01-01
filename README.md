@@ -20,9 +20,11 @@ open all records to all users. It is easy to miss such a change in a normal code
 
 | Tool | Function |
 | --- | --- |
-| `review_access_changes` | Lists each access change with its severity, file, line, reason and fix. |
-| `explain_access` | Shows the access that one permission set, group or profile gives. It uses only the files. |
+| `review_access_changes` | Lists the new access. Each finding has a severity, file, line, reason and fix. By default, the list contains the 100 most severe findings. |
+| `explain_access` | Shows the access that one permission set, group, muting permission set or profile gives. It uses only the files. |
 | `release_report` | Writes a short report with a verdict: go, go with fixes, or no-go. |
+
+A finding is one result of a [rule](#rules).
 
 By default, `review_access_changes` and `release_report` compare your files on disk with `HEAD`. You can also compare two
 branches, tags or commits. The comparison starts at the commit where your branch started. Thus, the result does not
@@ -37,7 +39,7 @@ of its change is "Give the kitchen team what it needs". This is the complete rep
 >
 > At least one finding is critical. Do not release this change before it is fixed. Some changed files were not checked. Review them by hand.
 >
-> Compared `feature/kitchen-team` (3cd86a5) with `main` (602c53e). 6 access files changed.
+> Compared `feature/kitchen-team` (3cd86a5) with `main` (602c53e). Changed access files: 6.
 >
 > | Critical | High | Medium | Low | Info |
 > | --- | --- | --- | --- | --- |
@@ -75,7 +77,7 @@ of its change is "Give the kitchen team what it needs". This is the complete rep
 >    - Why: The access was muted by `Kitchen_Team_Muting` before. Now it is active again. Users can delete records of this object.
 >    - Fix: Mute this access again, or confirm that everybody in the group needs it.
 >
-> 1 low and 0 info findings are not listed here. Use `review_access_changes` to see all of them.
+> Low and info findings that are not listed here: 1 and 0. Use `review_access_changes` to see all of them.
 >
 > ## Not checked: review by hand
 >
@@ -112,7 +114,8 @@ npm install --global access-review-mcp@0.1.2
 Then change the examples that follow:
 
 - In a command, write `access-review-mcp` in place of `npx -y access-review-mcp`.
-- In a settings file, set `command` to `"access-review-mcp"`, and remove `"-y"` and `"access-review-mcp"` from `args`.
+- In the configuration file of a client, set `command` to `"access-review-mcp"`, and remove `"-y"` and
+  `"access-review-mcp"` from `args`.
 - In the form of Agentforce Vibes, set **Command** to `access-review-mcp`, and remove `-y access-review-mcp` from
   **Arguments**.
 
@@ -121,13 +124,12 @@ version number.
 
 ### Claude Code
 
-1. Run this command one time. It adds the server for all your projects.
+1. Run this command one time. It adds the server for all your projects. Keep the quotation marks. Without them, PowerShell
+   removes `--` and the command fails.
 
    ```sh
    claude mcp add --scope user access-review "--" npx -y access-review-mcp
    ```
-
-   Keep the quotation marks. Without them, PowerShell removes `--` and the command fails.
 
 2. Open Claude Code in your Salesforce project. The server examines the folder where you open Claude Code.
 3. Type `/mcp`. The list shows `access-review` as connected.
@@ -165,10 +167,11 @@ In Agentforce Vibes IDE, the server runs in the cloud. Use the path of the folde
 To see the path, open a terminal in the project folder of the IDE and run `pwd`.
 
 1. Open your Salesforce project in VS Code or in Agentforce Vibes IDE. The project must be in a Git repository.
-2. In the Agentforce Vibes panel, open the **Toolkit** tab. Then select **MCP Servers**.
-3. Select **Add Server**.
-4. Set **Server Type** to **Local Process**.
-5. Fill in the form with these values. Replace `/path/to/salesforce-project` with the full path of your folder. Do not
+2. In the Agentforce Vibes panel, open the **Toolkit** tab.
+3. Select **MCP Servers**.
+4. Select **Add Server**.
+5. Set **Server Type** to **Local Process**.
+6. Enter these values in the form. Replace `/path/to/salesforce-project` with the full path of your folder. Do not
    use `~` in the path. On Windows, also use `/` in the path.
 
    | Field | Value |
@@ -177,8 +180,8 @@ To see the path, open a terminal in the project folder of the IDE and run `pwd`.
    | Command | `npx` |
    | Arguments | `-y access-review-mcp --project /path/to/salesforce-project` |
 
-6. Select **Add Server**. The list shows `access-review` as connected, with 3 tools.
-7. Give Agentforce Vibes an instruction, for example: _"Use access-review to write a release report for this branch
+7. Select **Add Server**. The list shows `access-review` as connected, with 3 tools.
+8. Give Agentforce Vibes an instruction, for example: _"Use access-review to write a release report for this branch
    against origin/main."_
 
 The [Salesforce documentation](https://developer.salesforce.com/docs/platform/agentforcevibes/guide/afv-thirdparty-mcp.html)
@@ -222,10 +225,12 @@ Most clients, for example Claude Desktop and Cursor, use this format:
 }
 ```
 
-VS Code uses the file `.vscode/mcp.json`. In this file, write `"servers"` instead of `"mcpServers"`, and add the line
-`"type": "stdio"`.
+Replace `/path/to/salesforce-project` with the full path of your folder. On Windows, also use `/` in the path.
 
-Replace `/path/to/salesforce-project` with your folder. On Windows, also use `/` in the path.
+For GitHub Copilot in VS Code, write this format to the file `.mcp.json` in the root folder of your project. Add the lines
+`"type": "stdio"` and `"tools": ["*"]` to the entry of the server. Do not use the file `.vscode/mcp.json`. It belongs to a
+part of VS Code that Microsoft plans to remove in February 2027. For details, refer to the
+[VS Code documentation](https://code.visualstudio.com/docs/copilot/reference/mcp-configuration).
 
 ### Project folder
 
@@ -284,8 +289,11 @@ You can change this text. For example, remove step 4 if the assistant must not a
 Copy [github-actions.yml](examples/github-actions.yml) to `.github/workflows/access-review.yml` in your Salesforce
 project. For each pull request, the check writes the report as a comment. After each push, it updates this comment.
 
-For a pull request from a fork or from Dependabot, the check cannot write a comment. The report is then in the summary of
-the workflow run.
+The report is also in the summary of the workflow run. For a pull request from a fork, the check cannot write a comment.
+Then the report is only in the summary.
+
+The check builds the server from the `main` branch of this repository. To use one fixed version, replace `main` in the
+file with the full id of a commit.
 
 If the review itself fails, the check fails too. By default, a verdict does not cause the check to fail. To block a merge
 because of the verdict, do these steps:
@@ -373,7 +381,7 @@ A field is sensitive if one of these conditions is true:
 2. The field has a compliance group, for example GDPR. A field with the sensitivity level Confidential, Restricted or
    Mission Critical is also sensitive.
 3. The field name contains a word such as `birthdate`, `passport`, `salary`, `iban` or `medical`. For the full list, refer
-   to [sensitive.ts](src/rules/sensitive.ts).
+   to [fields.ts](src/settings/rules/fields.ts).
 
 ### Settings
 
@@ -420,8 +428,8 @@ More details about the limits:
 - The server does not examine login hours, IP ranges, record types, tabs, page layouts, or the mode in which a flow
   runs.
 - If an entry is no longer in a profile file, the org can still have the access. The report tells you this in a note.
-- For Apex, the server reads only the declaration of a class. It does not read the queries, and it ignores test classes. It
-  reports an inner class only if the class is `without sharing`.
+- For Apex, the server reads only the declaration and the API version of a class. It does not read the queries, and it
+  ignores test classes. It reports an inner class only if the class is `without sharing`.
 - A muting permission set removes only the rights in its list. Salesforce can remove more rights as a result. For example,
   if a set mutes read access, users also lose edit access. The server still counts these rights as access.
 - The server reads permission sets and sharing rules that are in one file or in many files (decomposed). It reads the
@@ -441,6 +449,103 @@ npm run example  # report of the sample project
 
 Each rule has at least two tests. In one test, the rule must find a change. In the other test, the rule must ignore an
 almost equal change.
+
+### Change a rule or a text
+
+The folder [src/settings](src/settings) contains the rules and all texts of the results. The rules are in `rules`, with
+one file for each section:
+
+| File | Rules | Other content |
+| --- | --- | --- |
+| [system-permissions.ts](src/settings/rules/system-permissions.ts) | `SYS` | The lists of critical and strong permissions |
+| [objects.ts](src/settings/rules/objects.ts) | `OBJ` | |
+| [fields.ts](src/settings/rules/fields.ts) | `FLD` | The words that make a field name sensitive |
+| [other-access.ts](src/settings/rules/other-access.ts) | `ACC` | |
+| [guest-users.ts](src/settings/rules/guest-users.ts) | `GST` | |
+| [groups.ts](src/settings/rules/groups.ts) | `MUT` | |
+| [session.ts](src/settings/rules/session.ts) | `SES` | |
+| [owd.ts](src/settings/rules/owd.ts) | `OWD` | |
+| [sharing.ts](src/settings/rules/sharing.ts) | `SHR` | The audiences that contain all users of a type |
+| [apex.ts](src/settings/rules/apex.ts) | `APX` | The API version that makes `with sharing` the default |
+| [checks.ts](src/settings/rules/checks.ts) | `CHK` | Notes about the review |
+
+Each rule has a severity, the text for the rule list (`finds`), and a fix. If the explanation is always the same, the
+rule also has a `reason`. The other texts are in `messages`.
+
+The texts that do not belong to a rule are in `texts`:
+
+| File | Content |
+| --- | --- |
+| [report.ts](src/settings/texts/report.ts) | The headings and sentences of the Markdown report |
+| [limits.ts](src/settings/texts/limits.ts) | The limits, and the notice for the AI |
+| [names.ts](src/settings/texts/names.ts) | The names of types and rights, for example "Permission set" and "view all" |
+| [file-problems.ts](src/settings/texts/file-problems.ts) | The reasons why the server cannot check a file |
+| [explanation.ts](src/settings/texts/explanation.ts) | The notes in the answer of `explain_access` |
+
+A name in braces is a placeholder, for example `{from}`. The code puts a value there. You can move or remove a
+placeholder, but you cannot use a new name without a change in the code.
+
+1. Change the text, the severity or the list in its file.
+2. If you change `severity` or `finds`, make the same change in the table in [Rules](#rules).
+3. If you change a limit, make the same change in [Limits](#limits).
+4. Run `npm run check`. It finds an incorrect severity, and a difference between the settings and this README.
+5. If a test fails because it contains the old text, change the text in the test.
+
+To translate the results, translate the texts in these two folders. Do not translate the placeholders, the names on the
+left side, or the lists of permissions, audiences and words. Keep each number after a colon, because many languages have
+more than two plural forms. These texts are not in the settings and stay in English:
+
+- The verdicts and severities in the JSON output and in `--fail-on`. Scripts can depend on them.
+- The component types, such as `PermissionSet`, in the JSON output.
+- The values of `rights` and `right` in the answer of `explain_access`.
+- The errors, the help of the command line, and the descriptions of the tools.
+
+The server has no setting to select a language. The test `translation.test.ts` reviews a small project that uses every
+rule and every message in `settings/rules`. It fails if the result contains a text that is not in `src/settings`. If you
+add a rule or a message, also add a case to this small project.
+
+The files in `src/settings` are part of the server. A project that the server examines cannot change them. The project can
+only have its own [settings](#settings) in `.access-review.json`.
+
+### Code structure
+
+The code in `src` has one folder for each task. The review goes through the folders in this order:
+
+| Folder | Task |
+| --- | --- |
+| `source` | Reads files from Git and from disk. It does not read files that are not in the project folder. It does not know the types of Salesforce metadata. |
+| `metadata` | Knows the Salesforce files. It finds the type of a file from its path, and reads the content. |
+| `load` | Reads all files of one type and puts each component together. It keeps a list of the files that it cannot read. |
+| `access` | Calculates access: which right includes another right, and what a group gives after muting. |
+| `rules` | Compares two states and makes the findings. The severity and the text of each rule are in `settings/rules`. |
+| `review`, `explain` | Do the work of the tools with the folders above. |
+| `report` | Writes the Markdown report. |
+| `tools` | Defines the MCP tools: name, input and output. |
+
+Two folders are not in the table, because all other folders can use them:
+
+- `settings` contains the rules and the texts as plain data. It uses no other folder.
+- `text` contains the functions that clean, fill and sort text.
+
+A folder in the table uses only these two folders and the folders that are above it.
+
+The most important files directly in `src` are:
+
+- `index.ts` starts the server or writes the report. `command-line.ts` reads the options of the command.
+- `server.ts` creates the MCP server with its tools.
+- `project.ts` opens the project folder and its Git states.
+- `config.ts` reads the file `.access-review.json` of a project.
+
+To extend the code, start at these locations:
+
+- **A rule:** add it to its file in `settings/rules` and to the table in [Rules](#rules). Then make the finding in the
+  file in `rules` that compares this type of access. For a new file in `settings/rules`, also add its rules to
+  `rules/catalog.ts`.
+- **A type of file:** add it to `metadata/classify.ts`. Then add a reader in `metadata`, a loader in `load` and a
+  comparison in `rules`. Connect them in `review/component-steps.ts`.
+- **A type of entry in a permission set or profile:** add it to `metadata/access-entries.ts`. If it is a new kind
+  of right, also add the kind to `metadata/grant.ts` and its name to `settings/texts/names.ts`.
+- **A tool:** add a file to `tools` and register the tool in `server.ts`.
 
 ## Security
 

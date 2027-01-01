@@ -83,5 +83,5 @@ jobs:
               gh api --silent --method POST "$comments" -F body=@comment.md
             fi
           }
-          # A pull request from a fork or from Dependabot does not have permission to write a comment.
+          # A pull request from a fork does not have permission to write a comment.
           post || echo "::warning::The check could not write the comment. The report is in the summary of this run."

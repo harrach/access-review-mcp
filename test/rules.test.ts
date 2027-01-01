@@ -728,6 +728,11 @@ const CASES: Record<RuleId, { found: FoundCase[]; notFound: Case[] }> = {
         head: apex("public class DonationService {\n  Integer total = 0;\n}\n"),
       },
       { name: "an interface", base: {}, head: apex("public interface DonationService {\n}\n") },
+      {
+        name: "a new inner class without a declaration",
+        base: apex("public with sharing class DonationService {\n}\n"),
+        head: apex("public with sharing class DonationService {\n  class Line {}\n}\n"),
+      },
     ],
   },
   "APX-03": {
@@ -806,6 +811,8 @@ describe.each(RULE_IDS)("%s", (rule) => {
       alsoThrough: expected.alsoThrough ?? [],
       fix: RULES[rule].fix,
     });
+    // Not empty, and every placeholder has its value.
+    expect(matches[0]?.reason).not.toMatch(/^\s*$|\{\w+\}/);
   });
 
   it.each(notFound)("does not find: $name", async ({ base, head }) => {

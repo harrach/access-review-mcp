@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { LIMITS } from "../src/report/limits.js";
 import { RULE_IDS, RULES } from "../src/rules/catalog.js";
+import { LIMITS } from "../src/settings/texts/limits.js";
 import { VERSION } from "../src/version.js";
 
 describe("the documents", () => {
