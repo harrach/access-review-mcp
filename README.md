@@ -500,8 +500,9 @@ more than two plural forms. These texts are not in the settings and stay in Engl
 - The values of `rights` and `right` in the answer of `explain_access`.
 - The errors, the help of the command line, and the descriptions of the tools.
 
-The server has no setting to select a language. The test `translation.test.ts` reviews a small project, and fails if the
-result contains a text that is not in `src/settings`.
+The server has no setting to select a language. The test `translation.test.ts` reviews a small project that uses every
+rule and every message in `settings/rules`. It fails if the result contains a text that is not in `src/settings`. If you
+add a rule or a message, also add a case to this small project.
 
 The files in `src/settings` are part of the server. A project that the server examines cannot change them. The project can
 only have its own [settings](#settings) in `.access-review.json`.
