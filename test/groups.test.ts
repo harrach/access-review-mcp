@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Files } from "./helpers/memory.js";
 import { reviewFiles } from "./helpers/review.js";
 import {
+  el,
   group,
   mutingSet,
   objectPermission,
@@ -150,6 +151,14 @@ describe("groups", () => {
     );
     expect(findings).toEqual([]);
     expect(removedAccess).toBe(1);
+  });
+
+  it("is always active when only one of two packages asks for activation", async () => {
+    const other = TEAM.replace("force-app", "other");
+    const session = group(["Finance"], [], el("hasActivationRequired", "true"));
+    const base = { [FINANCE]: powerful, [TEAM]: session, [other]: session };
+    const { findings } = await reviewFiles(base, { ...base, [other]: group(["Finance"]) });
+    expect(findings).toMatchObject([{ rule: "SES-01", grantedBy: { name: "Team" } }]);
   });
 
   it("finds a set by name even when upper and lower case are different", async () => {

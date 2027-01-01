@@ -261,6 +261,18 @@ describe("more access", () => {
     expect(access.replace("data space Donors: ", "").split(", ").sort()).toEqual(rights.split(", ").sort());
   });
 
+  it("counts edit access to a field as read access, even when the file says something else", async () => {
+    const entry = el(
+      "fieldPermissions",
+      el("editable", "true"),
+      el("field", "Case.Color__c"),
+      el("readable", "false"),
+    );
+    expect(await rulesOf({}, { [path.permissionSet("A")]: permissionSet(entry) })).toEqual([
+      ["FLD-02", "Case.Color__c: read, edit"],
+    ]);
+  });
+
   it("reads the classification of a field inside an object file", async () => {
     const object = file(
       "CustomObject",

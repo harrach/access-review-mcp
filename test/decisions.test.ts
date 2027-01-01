@@ -7,6 +7,7 @@ import { countFindings, verdictFor } from "../src/rules/verdict.js";
 import { parseXml } from "../src/source/xml.js";
 import { reviewFiles } from "./helpers/review.js";
 import {
+  classAccess,
   criteriaRule,
   criterion,
   customObject,
@@ -139,6 +140,25 @@ describe("files that cannot be read", () => {
       },
     );
     expect(findings.map(({ rule }) => rule)).toEqual(["CHK-01", "FLD-02"]);
+  });
+
+  it("uses the old version of a broken muting permission set, so its access stays muted", async () => {
+    const base = {
+      [path.permissionSet("A")]: permissionSet(classAccess("Service")),
+      [path.muting("M")]: mutingSet(classAccess("Service")),
+      [path.group("Team")]: group(["A"], ["M"]),
+    };
+    const { findings } = await reviewFiles(base, { ...base, [path.muting("M")]: "<MutingPermissionSet>" });
+    expect(findings.map(({ rule }) => rule)).toEqual(["CHK-01"]);
+  });
+
+  it("does not count the access of a broken permission set as removed", async () => {
+    const set = path.permissionSet("A");
+    const { removedAccess } = await reviewFiles(
+      { [set]: permissionSet(classAccess("Service")) },
+      { [set]: "<PermissionSet>" },
+    );
+    expect(removedAccess).toBe(0);
   });
 
   it("shows everything as new when only the old version is broken, and says so", async () => {

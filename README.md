@@ -496,6 +496,8 @@ left side, or the lists of permissions, audiences and words. Keep each number af
 more than two plural forms. These texts are not in the settings and stay in English:
 
 - The verdicts and severities in the JSON output and in `--fail-on`. Scripts can depend on them.
+- The component types, such as `PermissionSet`, in the JSON output.
+- The values of `rights` and `right` in the answer of `explain_access`.
 - The errors, the help of the command line, and the descriptions of the tools.
 
 The server has no setting to select a language. The test `translation.test.ts` reviews a small project, and fails if the
