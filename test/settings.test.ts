@@ -6,6 +6,7 @@ import { SENSITIVE_WORDS } from "../src/settings/rules/fields.js";
 import type { Section } from "../src/settings/rules/section.js";
 import { CRITICAL_PERMISSIONS, HIGH_PERMISSIONS } from "../src/settings/rules/system-permissions.js";
 import { NAMES } from "../src/settings/texts/names.js";
+import { REPORT } from "../src/settings/texts/report.js";
 import { fill } from "../src/text/fill.js";
 import { cleanAccess } from "../src/text/sanitize.js";
 
@@ -44,6 +45,14 @@ describe("the rule settings", () => {
 });
 
 describe("the texts", () => {
+  it("a number comes after a colon, so no other word depends on it", async () => {
+    const messages = (await sections()).flatMap((section) => Object.values(section.messages));
+    const withNumber = [...messages, ...Object.values(REPORT)].filter(
+      (text) => typeof text === "string" && /\{(count|low|info)\}/.test(text),
+    );
+    expect(withNumber.length).toBeGreaterThan(0);
+    for (const text of withNumber) expect(text).toMatch(/^[^{]*(\{access\}[^{]*)?: \{(count|low)\}/);
+  });
   it("the names of kinds, rights and types stay as they are when the output is cleaned", () => {
     const { accessKinds, rights, componentTypes } = NAMES;
     const names = [accessKinds, rights, componentTypes].flatMap((group) => Object.values<string>(group));

@@ -1,4 +1,9 @@
-/** The Markdown report. The texts of the findings are in `settings/rules`. */
+/**
+ * The Markdown report. The texts of the findings are in `settings/rules`.
+ *
+ * Put a number after a colon, as in "Changed access files: 5". In "5 files changed", the other words
+ * depend on the number, and many languages need more than two forms.
+ */
 export const REPORT = {
   title: "Access review: {verdict}",
   /** Only for the report. The other results and --fail-on always use the words on the left side. */
@@ -16,8 +21,7 @@ export const REPORT = {
 
   compared: "Compared {head} with {base}.",
   comparedWithStart: "Compared {head} with {base}, the commit where the branch started.",
-  oneFileChanged: "{count} access file changed.",
-  filesChanged: "{count} access files changed.",
+  changedFiles: "Changed access files: {count}.",
 
   /** In the table with the numbers. */
   severityColumns: {
@@ -51,9 +55,9 @@ export const REPORT = {
     alsoThrough: "Also through: {groups}",
   },
 
-  shortenedAccess: "{access} and {count} more",
-  shortenedList: "and {count} more",
-  importantNotListed: "{count} more critical, high or medium findings are not listed here.",
-  othersNotListed: "{low} low and {info} info findings are not listed here.",
+  shortenedAccess: "{access} (not shown: {count})",
+  shortenedList: "Not shown: {count}",
+  importantNotListed: "Critical, high and medium findings that are not listed here: {count}.",
+  othersNotListed: "Low and info findings that are not listed here: {low} and {info}.",
   seeAll: "Use `review_access_changes` to see all of them.",
 } as const;

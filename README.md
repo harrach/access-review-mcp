@@ -37,7 +37,7 @@ of its change is "Give the kitchen team what it needs". This is the complete rep
 >
 > At least one finding is critical. Do not release this change before it is fixed. Some changed files were not checked. Review them by hand.
 >
-> Compared `feature/kitchen-team` (3cd86a5) with `main` (602c53e). 6 access files changed.
+> Compared `feature/kitchen-team` (3cd86a5) with `main` (602c53e). Changed access files: 6.
 >
 > | Critical | High | Medium | Low | Info |
 > | --- | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ of its change is "Give the kitchen team what it needs". This is the complete rep
 >    - Why: The access was muted by `Kitchen_Team_Muting` before. Now it is active again. Users can delete records of this object.
 >    - Fix: Mute this access again, or confirm that everybody in the group needs it.
 >
-> 1 low and 0 info findings are not listed here. Use `review_access_changes` to see all of them.
+> Low and info findings that are not listed here: 1 and 0. Use `review_access_changes` to see all of them.
 >
 > ## Not checked: review by hand
 >
@@ -484,7 +484,8 @@ placeholder, but you cannot use a new name without a change in the code.
 4. If a test fails because it contains the old text, change the text in the test.
 
 To translate the results, translate the texts in these two folders. Do not translate the placeholders, the names on the
-left side, or the lists of permissions, audiences and words. These texts are not in the settings and stay in English:
+left side, or the lists of permissions, audiences and words. Keep each number after a colon, because many languages have
+more than two plural forms. These texts are not in the settings and stay in English:
 
 - The verdicts and severities in the JSON output and in `--fail-on`. Scripts can depend on them.
 - The errors, the help of the command line, and the descriptions of the tools.

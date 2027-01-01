@@ -28,7 +28,7 @@ export function releaseReport(compared: ComparedStates, review: Review): string 
   return [
     `# ${fill(REPORT.title, { verdict: REPORT.verdictNames[review.verdict] })}`,
     verdictText(review),
-    `${describeComparison(compared)} ${describeFileCount(review.changedFiles)}`,
+    `${describeComparison(compared)} ${fill(REPORT.changedFiles, { count: String(review.changedFiles) })}`,
     countsTable(review.counts),
     ...section(REPORT.headings.stopsRelease, textsOf(listed.filter(({ isCritical }) => isCritical))),
     ...section(REPORT.headings.fixOrConfirm, textsOf(listed.filter(({ isCritical }) => !isCritical))),
@@ -54,10 +54,6 @@ function describeComparison({ base, head, fromSplit }: ComparedStates): string {
 
 function describeState({ name, commit }: State): string {
   return commit === null ? name : `${code(name)} (${commit.slice(0, 7)})`;
-}
-
-function describeFileCount(count: number): string {
-  return fill(count === 1 ? REPORT.oneFileChanged : REPORT.filesChanged, { count: String(count) });
 }
 
 function countsTable(counts: Counts): string {
