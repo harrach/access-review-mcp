@@ -379,8 +379,8 @@ permission together with rights that it includes, the review makes one finding f
 number of objects. If a group mutes the permission but not the right on the object, the right has its own finding.
 
 If your org has a namespace, a permission set group contains names such as `Acme__Sales`, but the file has the name
-`Sales`. The review uses the `namespace` in `sfdx-project.json` from before the change, and reads both names as the same
-permission set.
+`Sales`. The server reads the `namespace` in `sfdx-project.json` and treats both names as the same permission set. This is
+also true for the names of groups and muting permission sets. A review uses the namespace from before the change.
 
 If a muting permission set is in two files, the org uses the file that you deploy last. The review does not know the
 order. Thus, it counts only the rights that both files mute.
@@ -543,7 +543,8 @@ Two folders are not in the table, because all other folders can use them:
 - `settings` contains the rules and the texts as plain data. It uses no other folder.
 - `text` contains the functions that clean, fill and sort text.
 
-A folder in the table uses only these two folders and the folders that are above it.
+A folder in the table uses only these two folders and the folders that are above it. Some folders also use the files
+`config.ts` and `project.ts`.
 
 The most important files directly in `src` are:
 
