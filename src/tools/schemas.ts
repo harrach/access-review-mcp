@@ -1,6 +1,6 @@
 import * as z from "zod/v4";
 import { DATA_NOTICE, LIMITS } from "../report/limits.js";
-import { SEVERITIES } from "../rules/catalog.js";
+import { SEVERITIES } from "../rules/settings/section.js";
 import { VERDICTS } from "../rules/verdict.js";
 
 export const refSchema = z.string().min(1).max(200);

@@ -3,8 +3,11 @@ import { type Container, isForGuests } from "../../metadata/container.js";
 import type { Grant, GrantMap } from "../../metadata/grant.js";
 import type { PermissionSetGroup, Reference } from "../../metadata/group.js";
 import { nameKey } from "../../metadata/names.js";
+import { fill } from "../../text/fill.js";
 import { quoteName } from "../../text/sanitize.js";
 import { type Finding, finding } from "../finding.js";
+import { CHECKS } from "../settings/checks.js";
+import { GROUPS } from "../settings/groups.js";
 import {
   type AccessChanges,
   type AccessComparison,
@@ -17,6 +20,8 @@ import { type Cause, grantFindings, type NewGrant } from "./grant-findings.js";
 import type { GainedBySet } from "./permission-sets.js";
 import { ruleForGrant } from "./rule-for-grant.js";
 import { sessionFindings } from "./session.js";
+
+const { messages } = GROUPS;
 
 /** A permission set in a group that gives a certain right. */
 interface SetInGroup {
@@ -101,8 +106,8 @@ function unmutedCause(
   const file = isStillUsed && mutingSet ? mutingSet.file : now.group.file;
   return {
     key: `unmuted ${mutedBy}`,
-    text: `The access was muted by ${quoteName(mutedBy)} before. Now it is active again.`,
-    fix: "Mute this access again, or confirm that everybody in the group needs it.",
+    text: fill(messages.unmuted, { mutingSet: quoteName(mutedBy) }),
+    fix: messages.unmutedFix,
     place: { file, line: null },
   };
 }
@@ -117,10 +122,8 @@ function joinedCause(
   const name = giver?.reference.name ?? grant.file;
   return {
     key: `joined ${name}`,
-    text: old
-      ? `Permission set ${quoteName(name)} joined this group.`
-      : `The group is new and includes permission set ${quoteName(name)}.`,
-    fix: "Take the permission set out of the group, or mute this access in the group, if not everybody in the group needs it.",
+    text: fill(old ? messages.setJoined : messages.groupIsNew, { set: quoteName(name) }),
+    fix: messages.joinedFix,
     place: { file: now.group.file, line: giver?.reference.line ?? null },
   };
 }
@@ -136,12 +139,15 @@ function newUnknownSets(old: GroupAccess | undefined, now: GroupAccess): Finding
         line,
         type: "PermissionSetGroup",
         name: now.group.name,
-        access: [`everything in ${name}`],
-        reason: "The permission set is not in the project files, so its access is unknown.",
+        access: [fill(CHECKS.messages.accessOfMissingSet, { set: name })],
+        reason: CHECKS.rules["CHK-02"].reason,
       }),
     );
 }
 
 function missingMutingNote(group: PermissionSetGroup, mutingSet: Reference): string {
-  return `Group ${quoteName(group.name)} uses muting permission set ${quoteName(mutingSet.name)}, which is not in the project. Its effect is not included.`;
+  return fill(messages.missingMutingSet, {
+    group: quoteName(group.name),
+    mutingSet: quoteName(mutingSet.name),
+  });
 }

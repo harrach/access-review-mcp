@@ -811,6 +811,8 @@ describe.each(RULE_IDS)("%s", (rule) => {
       alsoThrough: expected.alsoThrough ?? [],
       fix: RULES[rule].fix,
     });
+    // Not empty, and every placeholder has its value.
+    expect(matches[0]?.reason).not.toMatch(/^\s*$|\{\w+\}/);
   });
 
   it.each(notFound)("does not find: $name", async ({ base, head }) => {

@@ -1,7 +1,7 @@
 import type { ComparedStates, State } from "../project.js";
 import type { Review } from "../review/review.js";
-import type { Severity } from "../rules/catalog.js";
 import type { Finding } from "../rules/finding.js";
+import type { Severity } from "../rules/settings/section.js";
 import type { Counts, Verdict } from "../rules/verdict.js";
 import { code } from "../text/sanitize.js";
 import { LIMITS } from "./limits.js";

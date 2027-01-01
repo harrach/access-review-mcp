@@ -1,9 +1,10 @@
 import type { ApexClass, ApexFile } from "../metadata/apex.js";
 import { nameKey } from "../metadata/names.js";
+import { fill } from "../text/fill.js";
 import { type Finding, finding } from "./finding.js";
+import { APEX, SAFE_DEFAULT_VERSION } from "./settings/apex.js";
 
-/** From this version on, a class without a declaration runs "with sharing". */
-const SAFE_DEFAULT_VERSION = 67;
+const { rules, messages } = APEX;
 
 export function reviewApex(
   before: ReadonlyMap<string, ApexFile>,
@@ -26,7 +27,7 @@ function reviewFile(before: ApexFile | undefined, after: ApexFile): Finding[] {
 
 function withoutSharing(file: ApexFile, old: ApexClass | undefined, now: ApexClass): Finding[] {
   if (old?.sharing === "without") return [];
-  const whatChanged = old ? "The class was not `without sharing` before." : "The class is new.";
+  const whatChanged = old ? messages.changed : messages.new;
   return [
     finding({
       rule: "APX-01",
@@ -34,8 +35,8 @@ function withoutSharing(file: ApexFile, old: ApexClass | undefined, now: ApexCla
       line: now.line,
       type: "ApexClass",
       name: now.name,
-      access: ["all records, without sharing rules"],
-      reason: `${whatChanged} Its code can reach records that the user is not allowed to see.`,
+      access: [messages.accessWithoutSharing],
+      reason: `${whatChanged} ${rules["APX-01"].reason}`,
     }),
   ];
 }
@@ -56,7 +57,7 @@ function undeclaredSharing(
       line: now.line,
       type: "ApexClass",
       name: now.name,
-      access: [isSafe ? "records of the user, by default" : "possibly all records"],
+      access: [isSafe ? messages.accessByDefault : messages.accessUnclear],
       reason: `${whatChanged} ${effectOfDefault(after)}`,
     }),
   ];
@@ -68,21 +69,17 @@ function whyUndeclared(
   after: ApexFile,
   old: ApexClass | undefined,
 ): string | undefined {
-  if (!old) return "The class is new and has no sharing declaration.";
-  if (old.sharing !== "none") return "The sharing declaration was removed.";
+  if (!old) return messages.newUndeclared;
+  if (old.sharing !== "none") return messages.declarationRemoved;
   const lostSafeDefault = before !== undefined && hasSafeDefault(before) && !hasSafeDefault(after);
   return lostSafeDefault
-    ? `The API version is now lower than ${SAFE_DEFAULT_VERSION}.0, and the class has no sharing declaration.`
+    ? fill(messages.versionLowered, { version: String(SAFE_DEFAULT_VERSION) })
     : undefined;
 }
 
 function effectOfDefault(file: ApexFile): string {
-  if (hasSafeDefault(file)) {
-    return "In this API version it runs `with sharing`, but only because of the version.";
-  }
-  return file.apiVersion === undefined
-    ? "Its API version is not in the files, so it is not clear if sharing rules apply."
-    : "In this API version it depends on the caller if sharing rules apply.";
+  if (hasSafeDefault(file)) return rules["APX-03"].reason;
+  return file.apiVersion === undefined ? messages.unknownVersion : messages.dependsOnCaller;
 }
 
 function hasSafeDefault({ apiVersion = 0 }: ApexFile): boolean {

@@ -4,6 +4,8 @@ import { type FileKind, filesOfKind } from "../metadata/classify.js";
 import type { AccessState } from "../rules/access/comparison.js";
 import { reviewAccess } from "../rules/access/review-access.js";
 import { type SensitiveFieldSettings, sensitiveFieldTest } from "../rules/sensitive.js";
+import { CHECKS } from "../rules/settings/checks.js";
+import { fill } from "../text/fill.js";
 import { affectedFiles, type Change } from "./change.js";
 import { keepOldAccess, stateOf } from "./keep-old-access.js";
 import { oldVersionNotes, type StepResult } from "./step-result.js";
@@ -76,7 +78,5 @@ async function loadClassification({ before, after }: Change, access: AccessState
 
 function missingFromProfilesNotes(count: number): string[] {
   if (count === 0) return [];
-  return [
-    `Access entries that are gone from profile files without being set to false: ${count}. The org may still have them.`,
-  ];
+  return [fill(CHECKS.messages.goneFromProfiles, { count: String(count) })];
 }

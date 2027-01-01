@@ -1,41 +1,13 @@
 import { nameKey } from "../metadata/names.js";
+import { FIELDS, SENSITIVE_WORDS } from "./settings/fields.js";
+
+const { messages } = FIELDS;
 
 /** What the project itself says about its fields, with * for any characters. */
 export interface SensitiveFieldSettings {
   sensitiveFields: readonly string[];
   notSensitiveFields: readonly string[];
 }
-
-/**
- * Words that make a field name sensitive. They are compared with whole words of the name, so
- * "ssn" does not match "BusinessName__c".
- */
-const SENSITIVE_WORDS = [
-  "asylum",
-  "bank account",
-  "bank details",
-  "birth date",
-  "birthdate",
-  "credit card",
-  "criminal record",
-  "date of birth",
-  "diagnosis",
-  "disability",
-  "dob",
-  "ethnicity",
-  "health",
-  "iban",
-  "immigration",
-  "medical",
-  "national id",
-  "passport",
-  "password",
-  "religion",
-  "salary",
-  "social security",
-  "ssn",
-  "tax id",
-];
 
 function wordsOf(field: string): string {
   const name = (field.split(".").at(-1) ?? field).replace(/__\w{1,3}$/, "");
@@ -79,10 +51,10 @@ export function sensitiveFieldTest(
   const listed = matcher(settings.sensitiveFields);
   const excluded = matcher(settings.notSensitiveFields);
   return (field) => {
-    if (listed(field)) return "your settings list it";
+    if (listed(field)) return messages.listedInProject;
     if (excluded(field)) return undefined;
-    if (classified.has(nameKey(field))) return "its own data classification says so";
+    if (classified.has(nameKey(field))) return messages.classified;
     const words = wordsOf(field);
-    return SENSITIVE_WORDS.some((entry) => words.includes(` ${entry} `)) ? "its name suggests it" : undefined;
+    return SENSITIVE_WORDS.some((entry) => words.includes(` ${entry} `)) ? messages.sensitiveName : undefined;
   };
 }

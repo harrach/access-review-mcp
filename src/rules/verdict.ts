@@ -1,5 +1,5 @@
-import { SEVERITIES, type Severity } from "./catalog.js";
 import type { Finding } from "./finding.js";
+import { SEVERITIES, type Severity } from "./settings/section.js";
 
 /** From best to worst. */
 export const VERDICTS = ["go", "go with fixes", "no-go"] as const;

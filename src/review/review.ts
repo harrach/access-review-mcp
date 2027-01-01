@@ -1,8 +1,10 @@
 import { CONFIG_FILE, loadConfig, maxFileBytes } from "../config.js";
 import { compareFindings, type Finding } from "../rules/finding.js";
+import { CHECKS } from "../rules/settings/checks.js";
 import { type Counts, countFindings, type Verdict, verdictFor } from "../rules/verdict.js";
 import type { Snapshot } from "../source/snapshot.js";
 import { compareText } from "../text/compare.js";
+import { fill } from "../text/fill.js";
 import { code } from "../text/sanitize.js";
 import { reviewAccessFiles } from "./access-step.js";
 import {
@@ -14,6 +16,8 @@ import {
 } from "./change.js";
 import { COMPONENT_STEPS } from "./component-steps.js";
 import { combineSteps, type StepResult } from "./step-result.js";
+
+const { messages } = CHECKS;
 
 export interface Review {
   verdict: Verdict;
@@ -50,15 +54,13 @@ export async function review(before: Snapshot, after: Snapshot): Promise<Review>
 
 function settingsStep({ changedPaths }: Change, isBroken: boolean): StepResult {
   const notes = changedPaths.has(CONFIG_FILE)
-    ? [
-        `This change also edits ${code(CONFIG_FILE)}. The review used the settings from before the change, so that a change cannot loosen its own review.`,
-      ]
+    ? [fill(messages.projectSettingsChanged, { file: code(CONFIG_FILE) })]
     : [];
-  const reason = "The settings from before the change are not valid. The default settings were used.";
+  const reason = messages.projectSettingsBroken;
   return { findings: [], notes, problems: isBroken ? [{ file: CONFIG_FILE, line: null, reason }] : [] };
 }
 
 function nothingChangedNotes({ changedPaths }: Change): string[] {
   if (changedPaths.size > 0) return [];
-  return ["No access files are different between the two states. Check that you compared the right ones."];
+  return [messages.nothingChanged];
 }

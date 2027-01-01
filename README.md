@@ -373,7 +373,7 @@ A field is sensitive if one of these conditions is true:
 2. The field has a compliance group, for example GDPR. A field with the sensitivity level Confidential, Restricted or
    Mission Critical is also sensitive.
 3. The field name contains a word such as `birthdate`, `passport`, `salary`, `iban` or `medical`. For the full list, refer
-   to [sensitive.ts](src/rules/sensitive.ts).
+   to [fields.ts](src/rules/settings/fields.ts).
 
 ### Settings
 
@@ -442,6 +442,38 @@ npm run example  # report of the sample project
 Each rule has at least two tests. In one test, the rule must find a change. In the other test, the rule must ignore an
 almost equal change.
 
+### Change a rule or a message
+
+The rules are in [src/rules/settings](src/rules/settings), with one file for each section:
+
+| File | Rules | Other content |
+| --- | --- | --- |
+| [system-permissions.ts](src/rules/settings/system-permissions.ts) | `SYS` | The lists of critical and strong permissions |
+| [objects.ts](src/rules/settings/objects.ts) | `OBJ` | |
+| [fields.ts](src/rules/settings/fields.ts) | `FLD` | The words that make a field name sensitive |
+| [other-access.ts](src/rules/settings/other-access.ts) | `ACC` | |
+| [guest-users.ts](src/rules/settings/guest-users.ts) | `GST` | |
+| [groups.ts](src/rules/settings/groups.ts) | `MUT` | Messages about permission set groups |
+| [session.ts](src/rules/settings/session.ts) | `SES` | |
+| [owd.ts](src/rules/settings/owd.ts) | `OWD` | |
+| [sharing.ts](src/rules/settings/sharing.ts) | `SHR` | The audiences that contain all users of a type |
+| [apex.ts](src/rules/settings/apex.ts) | `APX` | The API version that makes `with sharing` the default |
+| [checks.ts](src/rules/settings/checks.ts) | `CHK` | Notes about the review |
+
+Each rule has a severity, the text for the rule list (`finds`), and a fix. If the explanation is always the same, the
+rule also has a `reason`. The other texts are in `messages`.
+
+A name in braces is a placeholder, for example `{from}`. The code puts a value there. You can move or remove a
+placeholder, but you cannot use a new name without a change in the code.
+
+1. Change the text, the severity or the list in the file of the section.
+2. If you change `severity` or `finds`, make the same change in the table in [Rules](#rules).
+3. Run `npm run check`. It finds an incorrect severity, and a difference between the rules and the table.
+4. If a test fails because it contains the old text, change the text in the test.
+
+These files are part of the server. A project that the server examines cannot change them. It can only use the
+[settings](#settings) in `.access-review.json`.
+
 ### Code structure
 
 The code in `src` has one folder for each task. The review goes through the folders in this order:
@@ -452,7 +484,7 @@ The code in `src` has one folder for each task. The review goes through the fold
 | `metadata` | Knows the Salesforce files. It finds the type of a file from its path, and reads the content. |
 | `load` | Reads all files of one type and puts each component together. It keeps a list of the files that it cannot read. |
 | `access` | Calculates access: which right includes another right, and what a group gives after muting. |
-| `rules` | Compares two states and makes the findings. `catalog.ts` contains the severity and the fix of each rule. |
+| `rules` | Compares two states and makes the findings. The folder `rules/settings` contains the severity and the text of each rule. |
 | `review`, `explain` | Do the work of the tools with the folders above. |
 | `report` | Writes the Markdown report. |
 | `tools` | Describes the MCP tools: name, input and output. |
@@ -464,8 +496,9 @@ A folder uses only folders that are above it in the table, and `text`. No folder
 
 To extend the code, start at these locations:
 
-- **A rule:** add it to `rules/catalog.ts` and to the table in [Rules](#rules). Then make the finding in the file in `rules`
-  that compares this type of access.
+- **A rule:** add it to its file in `rules/settings` and to the table in [Rules](#rules). Then make the finding in the
+  file in `rules` that compares this type of access. For a new file in `rules/settings`, also add its rules to
+  `rules/catalog.ts`.
 - **A type of file:** add it to `metadata/classify.ts`. Then add a reader in `metadata`, a loader in `load` and a
   comparison in `rules`. Connect them in `review/component-steps.ts`.
 - **A type of entry in a permission set or profile:** add it to `metadata/access-entries.ts`. If it is a new kind

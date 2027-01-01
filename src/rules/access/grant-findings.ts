@@ -2,10 +2,12 @@ import { describeGrants } from "../../access/describe-grants.js";
 import type { Grant } from "../../metadata/grant.js";
 import { nameKey, objectOfField } from "../../metadata/names.js";
 import { compareText } from "../../text/compare.js";
-import type { RuleId } from "../catalog.js";
+import { fill } from "../../text/fill.js";
+import { RULES, type RuleId } from "../catalog.js";
 import { type Finding, finding } from "../finding.js";
 import { meaningOf } from "../permissions.js";
 import type { WhySensitive } from "../sensitive.js";
+import type { Rule } from "../settings/section.js";
 
 /** Why somebody gets a right, when the file with the right itself does not explain it. */
 export interface Cause {
@@ -69,7 +71,7 @@ function findingFor(giver: Giver, related: readonly NewGrant[], isSensitive: Why
     name: giver.name,
     access: describeGrants(grants),
     alsoThrough,
-    reason: [cause?.text, effectOf(rule, grants, isSensitive)].filter(Boolean).join(" "),
+    reason: [cause?.text, reasonFor(rule, grants, isSensitive)].filter(Boolean).join(" "),
     fix: cause?.fix,
   });
 }
@@ -78,38 +80,30 @@ function compareByPlace(a: NewGrant, b: NewGrant): number {
   return compareText(a.grant.file, b.grant.file) || a.grant.line - b.grant.line;
 }
 
-/** What the new rights let people do. */
-function effectOf(rule: RuleId, grants: readonly Grant[], isSensitive: WhySensitive): string {
+/** Why the new rights matter. */
+function reasonFor(rule: RuleId, grants: readonly Grant[], isSensitive: WhySensitive): string {
   switch (rule) {
-    case "SYS-01":
-      return `With this permission, a user can ${meaningOf(grants[0]?.target ?? "") ?? "control the org"}.`;
-    case "SYS-02":
-      return "This is a strong permission for the whole org, not only for some records.";
-    case "OBJ-01":
-      return "This access ignores sharing rules or field permissions on the object.";
-    case "OBJ-02":
-      return "Users can delete records of this object.";
+    case "SYS-01": {
+      const permission = grants[0]?.target ?? "";
+      return fill(RULES[rule].reason, { meaning: meaningOf(permission) ?? permission });
+    }
     case "FLD-01":
-      return sensitiveText(grants, isSensitive);
+      return sensitiveReason(grants, isSensitive);
     case "GST-01":
     case "GST-02":
     case "GST-03":
-      return [
-        "Guest users are not logged in. Anyone on the internet can use this access.",
-        sensitiveText(grants, isSensitive),
-      ]
-        .filter(Boolean)
-        .join(" ");
-    case "MUT-01":
-      return "Every group with this permission set takes the access away again with a muting permission set.";
-    default:
-      return "This access is new.";
+      return [RULES[rule].reason, sensitiveReason(grants, isSensitive)].filter(Boolean).join(" ");
+    default: {
+      const { reason = "" }: Rule = RULES[rule];
+      return reason;
+    }
   }
 }
 
 /** Empty when no field is sensitive. */
-function sensitiveText(grants: readonly Grant[], isSensitive: WhySensitive): string {
+function sensitiveReason(grants: readonly Grant[], isSensitive: WhySensitive): string {
   const fields = grants.filter(({ kind }) => kind === "field");
   const reasons = new Set(fields.flatMap(({ target }) => isSensitive(target) ?? []));
-  return reasons.size > 0 ? `The field is sensitive: ${[...reasons].sort(compareText).join(", ")}.` : "";
+  if (reasons.size === 0) return "";
+  return fill(RULES["FLD-01"].reason, { why: [...reasons].sort(compareText).join(", ") });
 }

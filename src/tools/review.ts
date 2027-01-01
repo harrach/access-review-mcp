@@ -2,7 +2,8 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import type { ComparedStates, Project } from "../project.js";
 import { type Review, review } from "../review/review.js";
-import { RULE_IDS, SEVERITIES, type Severity } from "../rules/catalog.js";
+import { RULE_IDS } from "../rules/catalog.js";
+import { SEVERITIES, type Severity } from "../rules/settings/section.js";
 import { answer, READ_ONLY } from "./answer.js";
 import {
   ADVICE,

@@ -1,5 +1,8 @@
 import { type Finding, finding } from "../finding.js";
+import { SESSION } from "../settings/session.js";
 import type { Giver } from "./grant-findings.js";
+
+const { rules, messages } = SESSION;
 
 /** A permission set or group that can ask users to activate it in their session. */
 interface SessionBased {
@@ -24,8 +27,8 @@ export function sessionFindings(
       line: now.sessionLine ?? null,
       type,
       name: now.name,
-      access: ["all its access, without activation"],
-      reason: "Before, users had to activate this access in their session. Now it is always active.",
+      access: [messages.access],
+      reason: rules["SES-01"].reason,
     }),
   ];
 }

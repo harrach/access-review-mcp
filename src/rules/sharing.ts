@@ -1,9 +1,12 @@
 import type { SharingRule } from "../metadata/sharing.js";
+import { fill } from "../text/fill.js";
 import { quoteName } from "../text/sanitize.js";
-import type { RuleId } from "./catalog.js";
 import { type Finding, finding } from "./finding.js";
+import { ALL_USERS_OF_A_TYPE, SHARING } from "./settings/sharing.js";
 
-const EVERYONE = new Set(["allInternalUsers", "allPartnerUsers", "allCustomerPortalUsers"]);
+const { rules, messages } = SHARING;
+
+const EVERYONE: ReadonlySet<string> = new Set(ALL_USERS_OF_A_TYPE);
 
 const LEVEL_RANK: ReadonlyMap<string, number> = new Map(
   Object.entries({ none: 0, read: 1, edit: 2, all: 3 }),
@@ -17,7 +20,7 @@ function audienceKinds(rule: SharingRule): string[] {
   return rule.sharedTo.map((audience) => audience.split(":")[0] ?? audience);
 }
 
-function ruleIdFor(rule: SharingRule): RuleId {
+function ruleIdFor(rule: SharingRule): keyof typeof rules {
   const kinds = audienceKinds(rule);
   if (rule.type === "sharingGuestRules" || kinds.includes("guestUser")) return "SHR-01";
   return kinds.some((kind) => EVERYONE.has(kind)) ? "SHR-02" : "SHR-03";
@@ -69,7 +72,10 @@ function changesOf(before: SharingRule, after: SharingRule): Change[] {
 
 function levelChanges(before: SharingRule, after: SharingRule): Change[] {
   if (!isWiderLevel(before.accessLevel, after.accessLevel)) return [];
-  const text = `The access level changes from ${quoteName(before.accessLevel)} to ${quoteName(after.accessLevel)}.`;
+  const text = fill(messages.level, {
+    from: quoteName(before.accessLevel),
+    to: quoteName(after.accessLevel),
+  });
   return [{ text, line: after.accessLine }];
 }
 
@@ -78,7 +84,11 @@ function accountLevelChanges(before: SharingRule, after: SharingRule): Change[] 
   return after.accountLevels
     .filter(({ target, level }) => isWiderLevel(oldLevels.get(target), level))
     .map(({ target, level, line }) => ({
-      text: `The ${target} access of the account rule changes from ${quoteName(oldLevels.get(target) ?? "None")} to ${quoteName(level)}.`,
+      text: fill(messages.accountLevel, {
+        target,
+        from: quoteName(oldLevels.get(target) ?? "None"),
+        to: quoteName(level),
+      }),
       line,
     }));
 }
@@ -86,23 +96,24 @@ function accountLevelChanges(before: SharingRule, after: SharingRule): Change[] 
 function audienceChanges(before: SharingRule, after: SharingRule): Change[] {
   const added = after.sharedTo.filter((audience) => !before.sharedTo.includes(audience));
   if (added.length === 0) return [];
-  return [{ text: `The rule is now shared with ${added.map(quoteName).join(", ")}.`, line: after.line }];
+  const text = fill(messages.audience, { audience: added.map(quoteName).join(", ") });
+  return [{ text, line: after.line }];
 }
 
 function recordChanges(before: SharingRule, after: SharingRule): Change[] {
   const wasOn = new Set(switchesOn(before).map(({ tag }) => tag));
   const changes: Change[] = switchesOn(after)
     .filter(({ tag }) => !wasOn.has(tag))
-    .map(({ tag, line }) => ({ text: `${tag} is now on, so the rule covers more records.`, line }));
+    .map(({ tag, line }) => ({ text: fill(messages.switchedOn, { setting: tag }), line }));
   const add = (text: string) => changes.push({ text, line: after.line });
 
   if (before.sharedFrom.join("\n") !== after.sharedFrom.join("\n")) {
-    add("The rule now covers the records of other owners.");
+    add(messages.owners);
   }
   const filter = compareFilters(before, after);
-  if (filter === "wider") add("The filter has fewer conditions, so the rule covers more records.");
+  if (filter === "wider") add(messages.widerFilter);
   if (filter === "unclear") {
-    add("The filter is different. The files do not show if the rule covers more or fewer records.");
+    add(messages.otherFilter);
   }
   return changes;
 }
@@ -135,7 +146,7 @@ export function reviewSharingRules(
     const old = before.get(key);
     if (old) return changedRuleFindings(rule, changesOf(old, rule));
     // The same rule under another name gives nobody anything new.
-    return oldContents.has(contentOf(rule)) ? [] : [findingFor(rule, rule.line, "The sharing rule is new.")];
+    return oldContents.has(contentOf(rule)) ? [] : [findingFor(rule, rule.line, messages.new)];
   });
 }
 
@@ -145,36 +156,31 @@ function changedRuleFindings(rule: SharingRule, changes: readonly Change[]): Fin
 }
 
 function findingFor(rule: SharingRule, line: number, whatChanged: string): Finding {
+  const id = ruleIdFor(rule);
   return finding({
-    rule: ruleIdFor(rule),
+    rule: id,
     file: rule.file,
     line,
     type: "SharingRule",
     name: `${rule.object}.${rule.name}`,
     access: describeRule(rule),
-    reason: `${whatChanged}${audienceNote(rule)}`,
+    reason: [whatChanged, whyItMatters(id, rule)].filter(Boolean).join(" "),
   });
 }
 
 function describeRule(rule: SharingRule): string[] {
-  const audience = rule.sharedTo.map((entry) => entry.replace(":", " ")).join(", ") || "unknown";
+  const audience =
+    rule.sharedTo.map((entry) => entry.replace(":", " ")).join(", ") || messages.unknownAudience;
   return [
-    `${rule.object}: ${rule.accessLevel} for ${audience}`,
+    fill(messages.access, { object: rule.object, level: rule.accessLevel, audience }),
     ...rule.accountLevels
       .filter(({ level }) => level.toLowerCase() !== "none")
-      .map(({ target, level }) => `${target} of the account: ${level}`),
+      .map(({ target, level }) => fill(messages.accountAccess, { target, level })),
   ];
 }
 
-function audienceNote(rule: SharingRule): string {
-  switch (ruleIdFor(rule)) {
-    case "SHR-01":
-      return " It opens records to people who are not logged in.";
-    case "SHR-02":
-      return " It opens records to a complete type of user, not to a team.";
-    default:
-      return audienceKinds(rule).includes("roleAndSubordinates")
-        ? " Roles below the chosen role can include site and portal users."
-        : "";
-  }
+/** Empty when there is nothing to add to what changed. */
+function whyItMatters(id: keyof typeof rules, rule: SharingRule): string {
+  if (id !== "SHR-03") return rules[id].reason;
+  return audienceKinds(rule).includes("roleAndSubordinates") ? messages.lowerRoles : "";
 }

@@ -1,6 +1,7 @@
 import { compareText } from "../text/compare.js";
 import { cleanAccess, cleanName, cleanPath } from "../text/sanitize.js";
-import { RULES, type RuleId, SEVERITIES, type Severity } from "./catalog.js";
+import { RULES, type RuleId } from "./catalog.js";
+import { SEVERITIES, type Severity } from "./settings/section.js";
 
 const MAX_ACCESS_ENTRIES = 20;
 const MAX_GROUPS = 20;

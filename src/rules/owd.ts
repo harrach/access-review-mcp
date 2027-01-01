@@ -1,9 +1,11 @@
 import type { ObjectAccess, SharingDefault } from "../metadata/objects.js";
+import { fill } from "../text/fill.js";
 import { quoteName } from "../text/sanitize.js";
 import type { RuleId } from "./catalog.js";
 import { type Finding, finding } from "./finding.js";
+import { OWD } from "./settings/owd.js";
 
-/** Org-wide defaults (OWD): the access that all users have to the records of an object. */
+const { messages } = OWD;
 
 /** Default access levels from closed to open. Other values, such as ControlledByParent, have no fixed place. */
 const RANK: ReadonlyMap<string, number> = new Map(
@@ -18,13 +20,11 @@ const RANK: ReadonlyMap<string, number> = new Map(
 
 const MORE_THAN_ANY_RANK = 99;
 
-const NOT_IN_FILES = "not in the files";
-
 type Side = "internal" | "external";
 
 const USERS: Readonly<Record<Side, string>> = {
-  internal: "internal users",
-  external: "external users (sites and portals)",
+  internal: messages.internalUsers,
+  external: messages.externalUsers,
 };
 
 const rankOf = (value: string): number | undefined => RANK.get(value.toLowerCase());
@@ -80,8 +80,12 @@ function reviewSide(side: Side, before: ObjectAccess | undefined, after: ObjectA
       line: now?.line ?? null,
       type: "CustomObject",
       name: after.name,
-      access: [`default access for ${USERS[side]}: ${now?.value ?? NOT_IN_FILES}`],
-      reason: reasonFor(change, USERS[side], describeDefault(old), describeDefault(now)),
+      access: [fill(messages.access, { users: USERS[side], value: now?.value ?? messages.notInFiles })],
+      reason: fill(messages[change], {
+        users: USERS[side],
+        from: describeDefault(old),
+        to: describeDefault(now),
+      }),
     }),
   ];
 }
@@ -92,16 +96,5 @@ function ruleFor(change: Change, side: Side): RuleId {
 }
 
 function describeDefault(value: SharingDefault | undefined): string {
-  return value ? quoteName(value.value) : NOT_IN_FILES;
-}
-
-function reasonFor(change: Change, users: string, from: string, to: string): string {
-  switch (change) {
-    case "wider":
-      return `The default access for ${users} changes from ${from} to ${to}. It applies to all records.`;
-    case "new":
-      return `The default access for ${users} is ${to}, and it was not in the files before. It applies to all records.`;
-    case "unclear":
-      return `The default access for ${users} changes from ${from} to ${to}. The files do not show if that is more or less access.`;
-  }
+  return value ? quoteName(value.value) : messages.notInFiles;
 }
