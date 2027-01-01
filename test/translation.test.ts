@@ -7,6 +7,7 @@ import {
   criteriaRule,
   customField,
   customObject,
+  el,
   fieldPermission,
   GUEST,
   group,
@@ -42,6 +43,7 @@ const BASE: Files = {
   [path.object("OBJ")]: customObject("Private", "Private"),
   [path.sharing("OBJ")]: sharingRules(criteriaRule("RULE", "Read", "<role>ROLE</role>")),
   [path.permissionSet("MUTED")]: permissionSet(),
+  [path.permissionSet("SESSION")]: permissionSet(classAccess("CLS"), el("hasActivationRequired", "true")),
   [path.group("TEAM")]: group(["MUTED"], ["MUTING"]),
   [path.muting("MUTING")]: mutingSet(classAccess("CLS")),
 };
@@ -51,6 +53,7 @@ const HEAD: Files = {
   [path.field("OBJ", "SSN")]: customField("SSN"),
   [path.sharing("OBJ")]: sharingRules(criteriaRule("RULE", "Edit", "<role>ROLE</role>")),
   [path.permissionSet("MUTED")]: permissionSet(classAccess("CLS")),
+  [path.permissionSet("SESSION")]: permissionSet(classAccess("CLS")),
   [path.permissionSet("SET")]: permissionSet(
     userPermission("ModifyAllData"),
     classAccess("CLS"),
@@ -116,7 +119,7 @@ describe("every text in the output comes from the settings", () => {
     const report = releaseReport({ base: state, head: state, fromSplit: true }, result);
 
     expect(new Set(result.findings.map(({ rule }) => rule.slice(0, 3)))).toEqual(
-      new Set(["SYS", "OBJ", "FLD", "ACC", "GST", "MUT", "OWD", "SHR", "APX", "CHK"]),
+      new Set(["SYS", "OBJ", "FLD", "ACC", "GST", "MUT", "SES", "OWD", "SHR", "APX", "CHK"]),
     );
     expect(texts.flatMap(wordsLeft)).toEqual([]);
     expect(wordsLeft(report)).toEqual([]);
