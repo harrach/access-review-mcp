@@ -21,7 +21,11 @@ export const SYSTEM_PERMISSIONS = {
       fix: "Check that it is part of the planned change.",
     },
   },
-  messages: {},
+  messages: {
+    /** Comes after the reason of the rule. */
+    includedObjects:
+      "It also includes new access to single objects in the same change. Number of objects: {count}. If you remove this permission, also remove that access.",
+  },
 } as const satisfies Section;
 
 /**

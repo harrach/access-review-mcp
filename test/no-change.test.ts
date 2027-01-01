@@ -118,7 +118,7 @@ describe("split files", () => {
   const FOLDER = "force-app/main/default/permissionsets/Finance";
   const whole: Files = {
     [path.permissionSet("Finance")]: permissionSet(
-      userPermission("ModifyAllData"),
+      userPermission("ManageUsers"),
       objectPermission("Donation__c", "rcedVM"),
       fieldPermission("Donation__c.Amount__c", "edit"),
     ),
@@ -135,7 +135,7 @@ describe("split files", () => {
   };
   const current: Files = {
     [`${FOLDER}/Finance.permissionset-meta.xml`]: permissionSet(),
-    [`${FOLDER}/Finance.userPermission-meta.xml`]: file("PermissionSet", userPermission("ModifyAllData")),
+    [`${FOLDER}/Finance.userPermission-meta.xml`]: file("PermissionSet", userPermission("ManageUsers")),
     [`${FOLDER}/objectSettings/Donation__c.objectSettings-meta.xml`]: file(
       "PermissionSet",
       objectPermission("Donation__c", "rcedVM"),
@@ -145,9 +145,9 @@ describe("split files", () => {
   };
   const older: Files = {
     [`${FOLDER}/Finance.permissionset-meta.xml`]: permissionSet(),
-    [`${FOLDER}/userPermissions/ModifyAllData.userPermission-meta.xml`]: single(
+    [`${FOLDER}/userPermissions/ManageUsers.userPermission-meta.xml`]: single(
       "UserPermission",
-      userPermission("ModifyAllData"),
+      userPermission("ManageUsers"),
     ),
     [`${FOLDER}/objectPermissions/Donation__c.objectPermission-meta.xml`]: single(
       "ObjectPermission",

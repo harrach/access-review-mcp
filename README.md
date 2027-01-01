@@ -373,6 +373,16 @@ The verdict is advice. A person must make the decision.
 The review shows new access one time, at the location that gives it. If a permission set gets new access, the finding also
 shows the groups that now give this access. The review counts the access that users lose, but this is not a finding.
 
+A strong system permission can include rights on objects. For example, Salesforce adds View All on every object to a
+permission set with View All Data. If a change adds such a permission together with these rights, the review makes one
+finding for the permission. The finding shows the number of objects. If a group mutes the permission but not the right on
+the object, the right has its own finding.
+
+If your org has a namespace, a permission set group contains names such as `Acme__Sales`, but the file has the name
+`Sales`. To find the file, the review uses the `namespace` in `sfdx-project.json` from before the change. If a permission
+set of a group is not in the project, the report contains a note, or the finding CHK-02 if the permission set is new in
+the group.
+
 ### Sensitive fields
 
 A field is sensitive if one of these conditions is true:

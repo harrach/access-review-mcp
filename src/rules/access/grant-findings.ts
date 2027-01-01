@@ -2,12 +2,14 @@ import { describeGrants } from "../../access/describe-grants.js";
 import type { Grant } from "../../metadata/grant.js";
 import { nameKey, objectOfField } from "../../metadata/names.js";
 import type { Rule } from "../../settings/rules/section.js";
+import { SYSTEM_PERMISSIONS } from "../../settings/rules/system-permissions.js";
 import { compareText } from "../../text/compare.js";
 import { fill } from "../../text/fill.js";
 import { RULES, type RuleId } from "../catalog.js";
 import { type Finding, finding } from "../finding.js";
 import { meaningOf } from "../permissions.js";
 import type { WhySensitive } from "../sensitive.js";
+import { joinIncludedAccess } from "./included-access.js";
 
 /** Why somebody gets a right, when the file with the right itself does not explain it. */
 export interface Cause {
@@ -27,6 +29,8 @@ export interface NewGrant {
   cause?: Cause;
   /** Names of the groups that now give the same right. */
   alsoThrough?: readonly string[];
+  /** For a system permission: number of objects with new rights that it includes. */
+  includedObjects?: number;
 }
 
 /** The permission set, group or profile that gives the rights. */
@@ -44,7 +48,7 @@ export function grantFindings(
   newGrants: readonly NewGrant[],
   isSensitive: WhySensitive,
 ): Finding[] {
-  const related = Map.groupBy(newGrants, relatedKey);
+  const related = Map.groupBy(joinIncludedAccess(newGrants), relatedKey);
   return [...related.values()].map((group) => findingFor(giver, group, isSensitive));
 }
 
@@ -71,13 +75,22 @@ function findingFor(giver: Giver, related: readonly NewGrant[], isSensitive: Why
     name: giver.name,
     access: describeGrants(grants),
     alsoThrough,
-    reason: [cause?.text, reasonFor(rule, grants, isSensitive)].filter(Boolean).join(" "),
+    reason: [cause?.text, reasonFor(rule, grants, isSensitive), includedReason(related)]
+      .filter(Boolean)
+      .join(" "),
     fix: cause?.fix,
   });
 }
 
 function compareByPlace(a: NewGrant, b: NewGrant): number {
   return compareText(a.grant.file, b.grant.file) || a.grant.line - b.grant.line;
+}
+
+/** Empty when the permission includes no other new access. */
+function includedReason(related: readonly NewGrant[]): string {
+  const count = related.reduce((total, { includedObjects = 0 }) => total + includedObjects, 0);
+  if (count === 0) return "";
+  return fill(SYSTEM_PERMISSIONS.messages.includedObjects, { count: String(count) });
 }
 
 /** Why the new rights matter. */

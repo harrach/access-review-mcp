@@ -43,6 +43,7 @@ export function reviewGroups(comparison: AccessComparison, gainedBySet: GainedBy
       ...newUnknownSets(old, now),
       ...grantFindings({ type: "PermissionSetGroup", name: group.name }, newGrants, isSensitive),
     );
+    changes.notes.push(...missingSetsNotes(old, now));
     changes.notes.push(...now.missingMutingSets.map((reference) => missingMutingNote(group, reference)));
   }
   for (const [key, old] of before.groupAccess) {
@@ -128,10 +129,23 @@ function joinedCause(
   };
 }
 
-function newUnknownSets(old: GroupAccess | undefined, now: GroupAccess): Finding[] {
+/** True for the sets that were in the group before. */
+function wasInGroup(old: GroupAccess | undefined): (reference: Reference) => boolean {
   const known = new Set(old?.group.permissionSets.map(({ name }) => nameKey(name)));
+  return ({ name }) => known.has(nameKey(name));
+}
+
+/** Without this note, nobody sees that the review does not know all access of the group. */
+function missingSetsNotes(old: GroupAccess | undefined, { group, missingSets }: GroupAccess): string[] {
+  const sets = missingSets.filter(wasInGroup(old)).map(({ name }) => quoteName(name));
+  if (sets.length === 0) return [];
+  return [fill(messages.missingSets, { group: quoteName(group.name), sets: sets.join(", ") })];
+}
+
+function newUnknownSets(old: GroupAccess | undefined, now: GroupAccess): Finding[] {
+  const isKnown = wasInGroup(old);
   return now.missingSets
-    .filter(({ name }) => !known.has(nameKey(name)))
+    .filter((reference) => !isKnown(reference))
     .map(({ name, line }) =>
       finding({
         rule: "CHK-02",

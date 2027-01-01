@@ -1,5 +1,6 @@
 import { problemsIn } from "../load/access.js";
 import { fieldsIn } from "../load/classified-fields.js";
+import { loadNamespace, withFileNames } from "../load/namespace.js";
 import type { AccessState } from "../rules/access/comparison.js";
 import { reviewAccess } from "../rules/access/review-access.js";
 import { type SensitiveFieldSettings, sensitiveFieldTest } from "../rules/sensitive.js";
@@ -21,8 +22,10 @@ export async function reviewAccessFiles(
   settings: SensitiveFieldSettings,
 ): Promise<AccessStepResult> {
   const { old, now } = await loadAccessOfBothStates(change);
-  const before = stateOf(old);
-  const after = keepOldAccess(stateOf(now), before);
+  // As for the settings: a change cannot decide with a new namespace which muting set is found.
+  const namespace = await loadNamespace(change.before.snapshot);
+  const before = stateOf(withFileNames(old, namespace));
+  const after = keepOldAccess(stateOf(withFileNames(now, namespace)), before);
   const classified = await loadClassifiedFieldsOfBothStates(change, openFields(after));
   const access = reviewAccess(before, after, sensitiveFieldTest(settings, classified.fields));
   return {
